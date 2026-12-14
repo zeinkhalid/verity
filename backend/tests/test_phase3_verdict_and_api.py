@@ -211,8 +211,16 @@ def _build_phase3_client(tmp_path: Path) -> TestClient:
         embedder=embedder,
         nli_scorer=nli,
         llm_client=None,
+        auth_secret="test-secret",
     )
-    return TestClient(app)
+    client = TestClient(app)
+    reg = client.post(
+        "/api/auth/register",
+        json={"name": "Test User", "email": "phase3@verity.test", "password": "password123"},
+    )
+    assert reg.status_code == 201
+    client.headers["Authorization"] = f"Bearer {reg.json()['access_token']}"
+    return client
 
 
 def test_audit_draft_and_qa_end_to_end_via_api(tmp_path: Path) -> None:

@@ -2,12 +2,180 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   VERITY — EDITORIAL MINIMALIST DESIGN SYSTEM (LIGHT DEFAULT + DARK MODE)
+   ========================================================================== */
+
 :root {
   color-scheme: light;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-pop: cubic-bezier(0.34, 1.25, 0.64, 1);
+
+  /* Light Mode — Default */
+  --v-canvas: 250 249 246; /* #FAF9F6 Warm Off-White */
+  --v-surface: 243 241 236; /* #F3F1EC Soft Linen */
+  --v-card: 255 255 255; /* #FFFFFF Pure White */
+  --v-border: 228 225 216; /* #E4E1D8 Warm Stone */
+  --v-border-strong: 207 203 192;
+
+  --v-ink: 30 34 26; /* #1E221A Deep Forest-Charcoal */
+  --v-ink-secondary: 92 96 86; /* #5C6056 Muted Olive */
+  --v-ink-muted: 143 147 137; /* #8F9389 Warm Sage-Gray */
+
+  --v-cta: 30 34 26; /* #1E221A Deep Forest-Charcoal */
+  --v-cta-hover: 47 53 41; /* #2F3529 Deep Moss */
+  --v-on-cta: 250 249 246; /* #FAF9F6 Warm Off-White */
+
+  --v-sage: 74 93 78; /* #4A5D4E Editorial Sage */
+  --v-sage-soft: 232 237 233; /* #E8EDE9 Pale Sage */
+  --v-terracotta: 184 107 75; /* #B86B4B Muted Terracotta */
+  --v-terracotta-soft: 246 236 231;
+
+  /* Muted Editorial Semantic / Status Colors — Light */
+  --v-success: 61 107 76; /* #3D6B4C */
+  --v-success-bg: 232 241 235; /* #E8F1EB */
+  --v-warning: 181 122 46; /* #B57A2E */
+  --v-warning-bg: 249 241 228; /* #F9F1E4 */
+  --v-error: 168 61 59; /* #A83D3B */
+  --v-error-bg: 248 234 233; /* #F8EAE9 */
+  --v-info: 63 98 122; /* #3F627A */
+  --v-info-bg: 233 240 245; /* #E9F0F5 */
+
+  --v-shimmer-a: rgba(228, 225, 216, 0.45);
+  --v-shimmer-b: rgba(228, 225, 216, 0.85);
 }
 
 body {
-  background-color: #f2f2f7;
-  color: #1c1c1e;
+  background-color: rgb(var(--v-canvas));
+  color: rgb(var(--v-ink));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 220ms var(--ease-spring), color 180ms ease;
+}
+
+/* ==========================================================================
+   EDITORIAL MOTION PRIMITIVES (RESTRAINED & SMOOTH)
+   ========================================================================== */
+
+@keyframes verityFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes verityPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes verityMarkPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(var(--v-sage) / 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgb(var(--v-sage) / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--v-sage) / 0);
+  }
+}
+
+@keyframes verityShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-up {
+  animation: verityFadeUp 280ms var(--ease-spring) both;
+}
+
+.animate-pop-in {
+  animation: verityPopIn 200ms var(--ease-pop) both;
+}
+
+.animate-mark-pulse {
+  animation: verityMarkPulse 700ms var(--ease-spring) both;
+}
+
+.verity-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--v-shimmer-a) 0%,
+    var(--v-shimmer-b) 45%,
+    var(--v-shimmer-a) 90%
+  );
+  background-size: 200% 100%;
+  animation: verityShimmer 1.5s ease-in-out infinite;
+}
+
+.ease-spring {
+  transition-timing-function: var(--ease-spring);
+}
+
+/* 3D Flashcard flip helpers */
+.flip-scene {
+  perspective: 1200px;
+}
+
+.flip-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 480ms var(--ease-spring);
+}
+
+.flip-card-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+/* Refined thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--v-border-strong) / 0.7);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--v-ink-muted) / 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-pop-in,
+  .animate-mark-pulse,
+  .verity-shimmer {
+    animation: none !important;
+  }
 }

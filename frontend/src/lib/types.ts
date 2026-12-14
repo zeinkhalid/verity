@@ -20,18 +20,125 @@ export interface NoteRecord {
   created_at: string;
 }
 
+export interface QuizQuestion {
+  question_id: string;
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+  source_doc_id: string;
+  source_doc_title: string;
+  start_char: number;
+  end_char: number;
+  source_quote: string;
+}
+
+export interface QuizSet {
+  quiz_id: string;
+  workspace_id: string;
+  topic?: string | null;
+  questions: QuizQuestion[];
+  created_at: string;
+}
+
+export interface FlashcardRecord {
+  card_id: string;
+  workspace_id: string;
+  front: string;
+  back: string;
+  mastered: boolean;
+  source_doc_id: string;
+  source_doc_title: string;
+  start_char: number;
+  end_char: number;
+  source_quote: string;
+  created_at: string;
+}
+
+export interface SourceFocusSpan {
+  doc_id: string;
+  doc_title: string;
+  start_char: number;
+  end_char: number;
+  quote: string;
+  tone?: "blue" | "green" | "orange" | "red";
+}
+
+export interface WritingStyleFlag {
+  start_char: number;
+  end_char: number;
+  flagged_text: string;
+  category: string;
+  suggestion: string;
+}
+
+export interface WritingMetrics {
+  word_count: number;
+  sentence_count: number;
+  avg_sentence_length: number;
+  burstiness_score: number;
+  lexical_diversity: number;
+  cliche_count: number;
+  passive_voice_pct: number;
+}
+
+export interface WritingAnalysisResponse {
+  naturalness_score: number;
+  style_label: string;
+  disclaimer: string;
+  metrics: WritingMetrics;
+  flags: WritingStyleFlag[];
+  tips: string[];
+}
+
+export interface WritingPolishResponse {
+  tone: string;
+  original_text: string;
+  polished_text: string;
+  used_llm: boolean;
+  before_analysis: WritingAnalysisResponse;
+  after_analysis: WritingAnalysisResponse;
+}
+
 export interface WorkspaceRecord {
   workspace_id: string;
+  owner_id?: string | null;
   name: string;
   description: string;
   created_at: string;
 }
 
+export interface UserPublic {
+  user_id: string;
+  name: string;
+  email: string;
+  created_at: string;
+}
+
+export interface AuthTokenResponse {
+  access_token: string;
+  token_type: string;
+  user: UserPublic;
+}
+
+export type SourceType =
+  | "md"
+  | "txt"
+  | "pdf"
+  | "pptx"
+  | "docx"
+  | "csv"
+  | "audio"
+  | "video"
+  | "image"
+  | "youtube"
+  | "web";
+
 export interface DocumentRecord {
   doc_id: string;
   workspace_id: string;
   title: string;
-  source_type: "md" | "txt" | "pdf";
+  source_type: SourceType;
   canonical_text: string;
   sha256: string;
   created_at: string;

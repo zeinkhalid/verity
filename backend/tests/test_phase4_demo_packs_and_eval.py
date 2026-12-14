@@ -27,8 +27,16 @@ def _build_client(tmp_path: Path) -> TestClient:
         embedder=HashEmbedder(dimension=384),
         nli_scorer=LexicalHeuristicNLIScorer(),
         llm_client=None,
+        auth_secret="test-secret",
     )
-    return TestClient(app)
+    client = TestClient(app)
+    reg = client.post(
+        "/api/auth/register",
+        json={"name": "Test User", "email": "phase4@verity.test", "password": "password123"},
+    )
+    assert reg.status_code == 201
+    client.headers["Authorization"] = f"Bearer {reg.json()['access_token']}"
+    return client
 
 
 def test_demo_packs_list_load_and_audit_flow(tmp_path: Path) -> None:

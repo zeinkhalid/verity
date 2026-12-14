@@ -1,150 +1,145 @@
-# VERITY — Evidence-First Claim Verification & Contradiction Auditing Engine
+# *ve*rity — Evidence-First Editorial Study & Writing Workspace
 
-**VERITY** is a local-first, evidence-enforced AI verification engine over closed document corpora.
-
-Standard RAG and research tools like NotebookLM optimize for fluency — which means they routinely blend conflicting documents without warning, drop critical scope qualifiers (*"in Q1 2025 in EMEA"* → *"globally in 2025"*), swap numeric thresholds, or cite chunks that do not actually entail the claim.
-
-VERITY treats **verification as an enforceable systems problem rather than an LLM prompt**: it decomposes answers — or **any pasted NotebookLM / ChatGPT draft** — into atomic claims, runs cross-document support + counter-evidence retrieval, applies hard deterministic checks (exact character offsets, normalized numbers/units, negation polarity, scope/qualifier drift), scores spans with an independent local NLI cross-encoder, and classifies every claim into a calibrated **5-state verdict taxonomy**:
-
-- **`SUPPORTED`** — Verified verbatim evidence entails the claim with intact numbers and qualifiers.
-- **`SCOPE_DRIFT`** — Core fact appears in the corpus, but restricting qualifiers (region, timeframe, severity, cohort, exception) were dropped or broadened.
-- **`DISPUTED`** — One source document supports the claim while a *different* source document contradicts it (corpus-level conflict, not a single-doc hallucination).
-- **`CONTRADICTED`** — Direct refutation, polarity inversion, or numeric/unit clash against the corpus.
-- **`UNSUPPORTED`** — Insufficient evidence in the corpus to establish or refute the claim.
+**verity** is a local-first, full-stack student study and writing workspace built around a single engineering principle: **every AI-generated study answer, practice quiz, flashcard, and exam sheet must be traceable to the exact character span in your uploaded course materials — and must flag when two readings disagree.**
 
 ---
 
-## Architecture
+## 1. The Problem (Case Study Context)
+
+Students increasingly rely on general-purpose AI tools (ChatGPT, NotebookLM, generic PDF summarizers) to cram for exams and polish essays. Those tools fail students in four repeatable ways:
+
+1. **Silent Source Blending:** When lecture slides and a textbook contradict each other (e.g., *"20-minute naps restore recall"* vs. *"naps under 30 minutes showed no recovery after full sleep deprivation"*), standard RAG smoothly merges both without warning.
+2. **Dropped Scope Qualifiers:** Summarizers turn restricted claims (*"in mild fatigue"*, *"in Q1 2025 EMEA"*, *"for adults aged 18–25"*) into sweeping generalizations that cause wrong exam answers.
+3. **Unverifiable Quizzes & Flashcards:** Generic AI quiz generators invent plausible-sounding trivia instead of locking questions to what the professor actually taught.
+4. **Black-Box "AI Detectors" & Sloppy Humanizers:** Commercial "AI detectors" falsely accuse students with opaque probability scores instead of showing measurable writing patterns (sentence rhythm, lexical variety, clichés).
+
+---
+
+## 2. What **verity** Delivers
+
+Designed with a calm, minimalist **editorial light aesthetic** (`#FAF9F6` Warm Off-White, `#F3F1EC` Soft Linen, `#1E221A` Deep Forest-Charcoal, `#4A5D4E` Editorial Sage) and clean sans-serif reading ergonomics, **verity** unifies five student workflows over one verifiable local backend:
+
+- **Multimodal Course Ingestion:** Upload **PowerPoint (`.pptx`, including speaker notes)**, **PDF (`.pdf`)**, **Word (`.docx`)**, **Markdown/Text/CSV**, **lecture audio/video (`.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm`)**, **whiteboard/slide photos (`.png`, `.jpg`, `.webp`)**, **YouTube lecture URLs** (instant captions + Gemini video fallback), and **web articles**.
+- **Ask Notes:** Ask questions across all uploaded class materials. Every sentence carries a calm clickable verification pill (`Verified`, `Sources Disagree`, `Missing Context`, `Contradicts Source`, `Not in Sources`) that scrolls the Source Reader to the exact highlighted passage.
+- **Practice Quiz:** Source-locked multiple-choice mock exams with instant feedback, score tracking, explanations, and 1-click **"Show in Source →"** jump links.
+- **3D Flashcards + Anki Export:** Active-recall flashcards with smooth 3D flip (`Space` / `←` / `→`), SQLite-persisted mastery progress, **All / Still Learning** filter, exact source links, and **1-click Export Anki `.csv`**.
+- **Exam Study Sheet + PDF/Markdown Export:** One-click verified bullet-point reviewer across all class readings, with **Export `.md`** and **Print / Save PDF** support.
+- **Writing Studio (Honest Stylometric Checker & Polisher):** Transparent `0–100` Naturalness Score measuring sentence length burstiness, Guiraud lexical diversity, passive voice rate, repetitive openers, and exact-offset AI clichés — paired with a **Natural / Academic / Concise** voice polisher showing Before → After metrics.
+- **Private Accounts & Isolation:** Built-in salted `scrypt` + HS256 JWT authentication and optional **Google Identity Services OAuth**, strictly isolating every user's classes, readings, notes, quizzes, and flashcards in SQLite.
+
+---
+
+## 3. System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph UI["Frontend (Next.js + React + TypeScript)"]
-        QA["Corpus Q&A Mode"]
-        Audit["Audit Any AI Draft Mode"]
-        Inspector["Dual-Pane Evidence & Exact-Offset Inspector"]
-        Scorecard["Ablation Benchmark Scorecard"]
-        Replay["$0 Static Interactive Replay Mode"]
+    subgraph UI["Frontend — Next.js 15 + React 19 + TypeScript + Tailwind"]
+        Auth["Email / Password & Google OAuth"]
+        Sidebar["Classes, Multimodal Uploader (+ File / + Link / + Paste) & Saved Notes"]
+        Tabs["5 Study Modes: Ask Notes · Practice Quiz · 3D Flashcards · Study Sheet · Writing Studio"]
+        Reader["Source Reader (Exact-Offset Highlight & Conflict Callouts)"]
+        Export["1-Click Exports (Print/PDF · Markdown · Anki CSV)"]
     end
 
-    subgraph API["Backend (Python FastAPI — Single Container)"]
-        Ingest["Zero-LLM Ingestion (MD / TXT / Clean PDF)"]
-        Decomp["Qualifier-Preserving Atomic Claim Decomposer"]
-        Dual["Dual Retriever (BM25 + Dense + Counter-Query)"]
-        Det["Deterministic Gates (Offsets, Numbers/Units, Negation, Scope)"]
-        NLI["Independent Local NLI Cross-Encoder"]
-        Esc["Bounded Ambiguity Escalator (Non-Override)"]
-        Policy["5-State Verdict & Abstention Engine"]
+    subgraph API["Backend — Python FastAPI"]
+        Ingest["Multimodal Ingestion (PyMuPDF · python-pptx · python-docx · YouTube Captions · Gemini 4 Hydrogen Media Transcription)"]
+        Hybrid["Hybrid Retriever (SQLite FTS5 BM25 + bge-small Dense RRF + Per-Doc Diversity Cap)"]
+        Verify["Verification Pipeline (Claim Decomposer → Dual Support/Counter Search → Deterministic Gates → Local ONNX DeBERTa NLI → 5-State Policy Engine)"]
+        Study["Source-Locked Quiz & Flashcard Generator"]
+        Write["Stylometric Writing Analyzer & Natural Voice Polisher"]
     end
 
-    subgraph Storage["Embedded Local Storage (Zero External DBs)"]
-        SQLite["SQLite (Canonical Text, Exact Offsets, FTS5 BM25, Float32 Vectors, Audit Runs)"]
+    subgraph Storage["Zero-Ops Local Persistence"]
+        SQLite["SQLite WAL (Users, Workspaces, Canonical Docs, Exact-Offset Chunks, FTS5 Index, Float32 Embeddings, Audit Runs, Quizzes, Flashcards, Notes)"]
     end
 
-    QA --> Decomp
-    Audit --> Decomp
+    Auth --> API
+    Sidebar --> Ingest
     Ingest --> SQLite
-    Decomp --> Dual
-    Dual --> SQLite
-    Dual --> Det
-    Dual --> NLI
-    Det --> Policy
-    NLI --> Esc
-    Esc --> Policy
-    Policy --> Inspector
-    Policy --> Replay
+    Tabs --> Verify
+    Tabs --> Study
+    Tabs --> Write
+    Verify --> Hybrid
+    Study --> Hybrid
+    Hybrid --> SQLite
+    Verify --> Reader
+    Study --> Reader
+    Tabs --> Export
 ```
 
 ---
 
-## Five Hard Verification Invariants (Enforced in Code)
+## 4. Five Hard Verification Invariants (Enforced in Code)
 
-1. **Exact Offset Provenance Invariant:** Every citation must satisfy `canonical_text[start_char:end_char] == verbatim_quote`. Fabricated or paraphrased quotes are programmatically rejected before scoring.
-2. **Non-Override Invariant:** When the bounded middle-band LLM adjudicator runs on an ambiguous claim, Python policy code **blocks it from overriding** hard deterministic failures (missing verbatim span, numeric/unit mismatch, negation clash, or dropped qualifier).
-3. **Cross-Document Diversity & Counter-Evidence Invariant:** Per-document span caps (`max_per_doc`) paired with a dedicated opposing/exception counter-query prevent a verbose supporting document from crowding out a short contradicting addendum.
-4. **Simultaneous Conflict Invariant (`DISPUTED`):** When Doc A entails a claim and Doc B contradicts it, VERITY forces the verdict to **`DISPUTED`** and surfaces both spans side-by-side instead of silently picking one.
-5. **Strict Abstention Invariant:** Whenever >50% of claims in a run are `UNSUPPORTED` or `CONTRADICTED`, VERITY triggers `abstention_triggered = true` and displays an explicit unverified-output warning.
+1. **Exact Offset Provenance:** Every stored chunk and cited span must satisfy `canonical_text[start_char:end_char] == verbatim_quote`. Fabricated or paraphrased quotes are programmatically rejected before scoring.
+2. **Non-Override Policy:** Optional bounded ambiguity escalation is **blocked in Python policy code** from overriding hard deterministic failures (missing span, numeric/unit mismatch, negation clash, or dropped scope qualifier).
+3. **Cross-Document Diversity & Counter-Evidence:** Per-document span caps (`max_per_doc`) paired with a counter-evidence query prevent a long supporting document from drowning out a short contradicting reading.
+4. **Simultaneous Conflict Detection (`DISPUTED`):** When Source A entails a claim and Source B contradicts it, **verity** forces `DISPUTED` and presents both verbatim passages side-by-side.
+5. **Strict Abstention Guard:** When >50% of claims in a run are `UNSUPPORTED` or `CONTRADICTED`, `abstention_triggered = true` flags the response explicitly.
 
 ---
 
-## Reproducible CLI Ablation Benchmark
+## 5. Reproducible Local Neural Ablation Benchmark
 
-Run the full 3-way ablation over 45 hand-labeled adversarial claims across the 3 built-in demo packs (Conflicting Policy Revisions, Disputed ML Pruning Research, Conflicting Technical RFCs):
+Evaluated over **45 hand-labeled adversarial claims** (`eval/datasets/adversarial_benchmark.json`) using real local CPU ONNX models (`BAAI/bge-small-en-v1.5` dense embeddings + `Xenova/nli-deberta-v3-small` INT8 NLI cross-encoder, running at \$0 inference cost):
 
 ```powershell
 python eval/run_ablation.py
 ```
-
-Measured results using real local ONNX neural models (`BAAI/bge-small-en-v1.5` dense embeddings + `Xenova/nli-deberta-v3-small` INT8 NLI cross-encoder, running 100% locally on CPU at \$0 API cost):
 
 | Pipeline Variant | Accuracy | Macro-F1 | Conflict Recall | Scope Drift Recall | Hallucination Leak | Offset Provenance |
 |---|---:|---:|---:|---:|---:|---:|
 | **Naive RAG Baseline** | 68.9% | 63.4% | 88.9% | 0.0% | 0.0% | 100.0% |
 | **NLI-Only (No Counter / No Det Gates)** | 68.9% | 63.4% | 88.9% | 0.0% | 0.0% | 100.0% |
-| **VERITY (Full Local Neural Engine)** | **82.2%** | **82.5%** | **88.9%** | **66.7%** | **0.0%** | **100.0%** |
+| **verity (Full Local Neural Engine)** | **82.2%** | **82.5%** | **88.9%** | **66.7%** | **0.0%** | **100.0%** |
 
-Full per-class precision/recall/F1 metrics and unfiltered failure cases are written to `eval/results/latest_report.json` and rendered inside the **Benchmark Scorecard** tab.
+- **+19.1 pts Macro-F1** over Naive RAG with **0.0% hallucination leak** and **100.0% exact character-offset provenance**.
+- Full per-class precision/recall/F1 metrics and unfiltered error cases are saved in `eval/results/latest_report.json`.
 
 ---
 
-## Quickstart
+## 6. Local Quickstart
 
-### 1. Local Development (Python + Node)
+### Prerequisites
+- Python 3.11+ (tested on Python 3.13)
+- Node.js 20+ (tested on Node 24)
+- Optional `.env` in the repo root:
+  - `GEMINI_API_KEY=...` (for Gemini study generation, writing polish, and audio/video/image transcription)
+  - `VERITY_GOOGLE_CLIENT_ID=...` (optional free Google Sign-In OAuth Client ID for `http://localhost:3000`)
 
+### Terminal 1 — Backend (FastAPI + SQLite + Local ONNX Models)
 ```powershell
-# Backend (FastAPI + SQLite FTS5 + Verification Engine)
 cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+pip install -e ".[ml,dev]"
 pytest -v
 uvicorn app.main:app --reload
 ```
+Backend runs on `http://localhost:8000`.
 
-In a second terminal:
-
+### Terminal 2 — Frontend (Next.js 15 Editorial Workspace)
 ```powershell
-# Frontend (Next.js Dual-Pane Evidence Inspector)
 cd frontend
 npm install
 npm run dev
 ```
-
-Open `http://localhost:3000` — the UI automatically detects the local backend (`Live Engine`) and lets you load any of the 3 adversarial packs in one click, edit AI drafts, run Corpus Q&A, or upload your own `.md`, `.txt`, and text-extractable `.pdf` files.
-
-### 2. Full-Stack Docker Compose
-
-```powershell
-cp .env.example .env
-# Add GEMINI_API_KEY in .env (or use `--profile ollama` for 100% offline LLM fallback)
-docker compose up --build
-```
-
-### 3. \$0 Static Interactive Replay Deployment (Vercel / GitHub Pages)
-
-To share a live interactive showcase without hosting a backend:
-
-```powershell
-python eval/run_ablation.py
-cd frontend
-set NEXT_PUBLIC_REPLAY_MODE=true
-npm run build
-# Deploy frontend/out/ directly to Vercel, Netlify, or GitHub Pages
-```
+Open `http://localhost:3000`, create an account (or sign in with Google), and start uploading lecture PDFs, PowerPoint decks, audio/video recordings, or YouTube links.
 
 ---
 
-## Honest Known Limitations
+## 7. Honest Engineering Limitations
 
-- **Scanned / Image-Only PDFs:** Intentionally rejected with HTTP 422 (`ScannedPDFError`) rather than running noisy OCR that corrupts exact character offsets.
-- **Multi-Hop Synthesis (3+ Sentences):** Single-span NLI scoring is strongest on 1–2 sentence provenance; complex cross-document multi-hop chains rely on bounded escalation or can be missed when intermediate bridge facts are not co-retrieved.
-- **Heuristic vs. Neural NLI Backends:** The zero-download heuristic NLI fallback enables fast offline CI and instant local runs, while full neural NLI (`DeBERTa-v3`) is recommended for paraphrased scientific or legal prose.
-- **Subtle Hedging & Implicit Tone:** Deterministic qualifier gates catch explicit temporal, regional, severity, and conditional drops (`Q1`, `EMEA`, `P0`, `unless`, `in vitro`), but subtle epistemic hedging (*"suggests"* vs. *"demonstrates"*) remains an active area for Phase 2.
+- **Scanned / Image-Only PDFs:** Rejected with HTTP `422` (`ScannedPDFError`) rather than running noisy OCR that breaks exact character-offset guarantees (students can upload slide/whiteboard images as `.png`/`.jpg` instead).
+- **Stylometric Writing Checker:** Measures transparent, reproducible linguistic features (burstiness, lexical variety, clichés, passive voice) rather than claiming scientifically unreliable "AI authorship proof."
+- **Multi-Hop Synthesis (3+ Sentences):** Sentence-level NLI scoring is strongest on 1–2 sentence provenance; complex multi-hop reasoning across distant paragraphs can still require manual inspection in the Source Reader.
 
 ---
 
-## Project Structure
+## 8. Repository Layout
 
-- `backend/` — FastAPI app, deterministic normalizer & offset chunker, atomic SQLite FTS5 + float32 vector store, OpenAI-compatible LLM adapter (Gemini default + Ollama fallback), dual counter-evidence retriever, deterministic gates, NLI scorer, 5-state verdict engine, and 26 automated tests.
-- `frontend/` — Next.js + React + TypeScript Dual-Pane Evidence Inspector, Benchmark Scorecard, and Static Interactive Replay Mode.
-- `demo_packs/` — 3 preloaded adversarial multi-document corpora + flawed NotebookLM-style drafts.
-- `eval/` — 45-claim labeled adversarial dataset, reproducible CLI ablation harness, benchmark report, and exported replay bundles.
+- `backend/app/` — FastAPI server, scrypt/JWT/Google auth, multimodal ingestion (`normalizer.py`, `multimodal.py`, `chunker.py`), atomic SQLite FTS5 + vector store, hybrid dual retriever, deterministic gates, ONNX DeBERTa NLI scorer, verdict engine, quiz/flashcard generator, and stylometric writing studio.
+- `backend/tests/` — **36 automated tests** covering exact offsets, multimodal PPTX/DOCX/CSV/audio/video/YouTube ingestion, SSRF guards, deterministic gates, verification invariants, auth isolation, quizzes, flashcards, and writing analysis.
+- `frontend/src/` — Next.js 15 + React 19 + TypeScript editorial workspace (`page.tsx`, `AuthScreen.tsx`, `PracticeQuizPane.tsx`, `FlashcardsPane.tsx`, `SourceReaderPane.tsx`, `WritingStudioPane.tsx`, `VerityWordmark.tsx`, and 1-click export utilities).
+- `demo_packs/` — Relatable academic (`BIO 201 · Sleep & Memory`) and adversarial multi-document packs.
+- `eval/` — 45-claim adversarial dataset, reproducible CLI ablation script, and benchmark results.

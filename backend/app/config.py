@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     data_dir: Path = Path("./data")
     db_path: Path = Path("./data/verity.db")
 
+    # Optional Google Sign-In OAuth Client ID (free via Google Cloud Console)
+    google_client_id: str = ""
+
     # Deterministic chunking & hybrid retrieval defaults
     chunk_target_chars: int = 700
     chunk_max_chars: int = 1200

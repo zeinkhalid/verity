@@ -1,11 +1,20 @@
-"""Zero-LLM document ingestion orchestrator."""
+"""Multimodal document, media transcription, and URL ingestion orchestrator."""
 
 from __future__ import annotations
 
+from typing import Callable, Optional
+
 from app.config import Settings, settings as default_settings
 from app.ingestion.chunker import chunk_canonical_text
+from app.ingestion.multimodal import (
+    MediaTranscriber,
+    extract_web_article,
+    extract_youtube_transcript,
+    extract_youtube_video_id,
+)
 from app.ingestion.normalizer import (
     ExtractedDocument,
+    IngestionError,
     compute_sha256,
     extract_document,
     normalize_canonical_text,
@@ -14,19 +23,33 @@ from app.models import DocumentRecord, IngestResponse, SourceType
 from app.storage.sqlite_store import SQLiteStore
 from app.storage.vector_store import Embedder
 
+UrlExtractor = Callable[[str, Optional[str]], tuple[SourceType, str, str]]
+
+
+def _default_url_extractor(url: str, title: Optional[str]) -> tuple[SourceType, str, str]:
+    if extract_youtube_video_id(url):
+        resolved_title, text = extract_youtube_transcript(url, title=title)
+        return SourceType.YOUTUBE, resolved_title, text
+    resolved_title, text = extract_web_article(url, title=title)
+    return SourceType.WEB, resolved_title, text
+
 
 class IngestionService:
-    """Handles deterministic extraction, chunking, embedding, and atomic storage."""
+    """Handles extraction, transcription, chunking, embedding, and atomic storage."""
 
     def __init__(
         self,
         store: SQLiteStore,
         embedder: Embedder,
         config: Settings = default_settings,
+        media_transcriber: Optional[MediaTranscriber] = None,
+        url_extractor: Optional[UrlExtractor] = None,
     ) -> None:
         self.store = store
         self.embedder = embedder
         self.config = config
+        self.media_transcriber = media_transcriber
+        self.url_extractor = url_extractor or _default_url_extractor
 
     def ingest_file(
         self,
@@ -35,10 +58,41 @@ class IngestionService:
         content_bytes: bytes,
         title: str | None = None,
     ) -> IngestResponse:
-        extracted = extract_document(filename=filename, content_bytes=content_bytes)
+        extracted = extract_document(
+            filename=filename,
+            content_bytes=content_bytes,
+            media_transcriber=self.media_transcriber,
+        )
         return self._ingest_extracted(
             workspace_id=workspace_id,
             title=title or filename,
+            extracted=extracted,
+        )
+
+    def ingest_url(
+        self,
+        workspace_id: str,
+        url: str,
+        title: str | None = None,
+    ) -> IngestResponse:
+        try:
+            source_type, resolved_title, raw_text = self.url_extractor(url.strip(), title)
+        except Exception as exc:
+            raise IngestionError(f"Failed to import URL: {exc}") from exc
+
+        canonical = normalize_canonical_text(raw_text)
+        if not canonical:
+            raise IngestionError("Imported URL contained no extractable text.")
+
+        extracted = ExtractedDocument(
+            source_type=source_type,
+            canonical_text=canonical,
+            sha256=compute_sha256(canonical),
+            page_spans=(),
+        )
+        return self._ingest_extracted(
+            workspace_id=workspace_id,
+            title=resolved_title,
             extracted=extracted,
         )
 

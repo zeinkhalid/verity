@@ -83,6 +83,7 @@ export function EvidenceInspector({
 
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
   const [showTechDetails, setShowTechDetails] = useState<boolean>(false);
+  const [justPinned, setJustPinned] = useState<boolean>(false);
   const markRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -155,7 +156,10 @@ export function EvidenceInspector({
       {/* Top Proof Section */}
       <div className="p-gutter-xl border-b border-light-outline flex flex-col gap-gutter-md shrink-0">
         {claimVerdict && meta ? (
-          <>
+          <div
+            key={claimVerdict.claim.claim_id}
+            className="flex flex-col gap-gutter-md animate-fade-up"
+          >
             <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
                 <VerdictBadge verdict={claimVerdict.verdict} />
@@ -166,16 +170,22 @@ export function EvidenceInspector({
               {onPinClaim && (
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
                     onPinClaim(
                       claimVerdict,
                       activeLink?.verbatim_quote,
                       activeLink?.doc_id
-                    )
-                  }
-                  className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-light-surface border border-light-outline text-ios-blue-text font-label text-label-md hover:bg-ios-blue-tint transition-colors duration-state-change"
+                    );
+                    setJustPinned(true);
+                    setTimeout(() => setJustPinned(false), 1400);
+                  }}
+                  className={`inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full border font-label text-label-md transition-all duration-200 ease-spring active:scale-[0.95] ${
+                    justPinned
+                      ? "bg-ios-green-tint border-ios-green/40 text-ios-green-text"
+                      : "bg-light-surface border-light-outline text-ios-blue-text hover:bg-ios-blue-tint"
+                  }`}
                 >
-                  <span>+ Pin Note</span>
+                  <span>{justPinned ? "✓ Pinned" : "+ Pin Note"}</span>
                 </button>
               )}
             </header>
@@ -186,7 +196,7 @@ export function EvidenceInspector({
                   proofCards.length > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
                 }`}
               >
-                {proofCards.map(({ link, role }) => {
+                {proofCards.map(({ link, role }, idx) => {
                   const isContra = role === "contradicting";
                   const isScopeDrift =
                     !isContra && claimVerdict.verdict === "SCOPE_DRIFT";
@@ -210,11 +220,12 @@ export function EvidenceInspector({
                     <button
                       key={`${role}:${link.span_id}:${link.start_char}`}
                       type="button"
+                      style={{ animationDelay: `${idx * 60}ms` }}
                       onClick={() => {
                         onSelectDoc(null);
                         setActiveDocId(link.doc_id);
                       }}
-                      className={`h-full text-left border rounded-md p-gutter-md flex flex-col gap-gutter-xs transition-colors duration-state-change ${cardTone}`}
+                      className={`h-full text-left border rounded-md p-gutter-md flex flex-col gap-gutter-xs transition-all duration-200 ease-spring hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.985] animate-fade-up ${cardTone}`}
                     >
                       <span className={`font-label text-label-md ${labelTone}`}>
                         {roleLabel} · {link.doc_title}
@@ -240,7 +251,7 @@ export function EvidenceInspector({
                 {claimVerdict.explanation}
               </p>
             )}
-          </>
+          </div>
         ) : (
           <div className="py-2">
             <h2 className="font-title text-title-md text-light-on-surface">
@@ -289,12 +300,18 @@ export function EvidenceInspector({
 
         <div className="flex-1 overflow-y-auto p-gutter-xl bg-light-surface-panel">
           {activeDoc ? (
-            <div className="max-w-prose space-y-gutter-md">
+            <div
+              key={`${activeDoc.doc_id}:${activeLink?.start_char ?? "full"}`}
+              className="max-w-prose space-y-gutter-md animate-fade-up"
+            >
               <div className="whitespace-pre-wrap font-excerpt text-excerpt-md text-light-on-surface leading-relaxed text-pretty">
                 {activeLink ? (
                   <>
                     <span>{activeDoc.canonical_text.slice(0, activeLink.start_char)}</span>
-                    <mark ref={markRef} className={markClass}>
+                    <mark
+                      ref={markRef}
+                      className={`${markClass} animate-mark-pulse`}
+                    >
                       {activeDoc.canonical_text.slice(
                         activeLink.start_char,
                         activeLink.end_char
@@ -314,16 +331,23 @@ export function EvidenceInspector({
           )}
         </div>
 
-        {/* Tiny Collapsed Disclosure Row at Very Bottom */}
+        {/* Smooth Accordion Disclosure Row at Very Bottom */}
         <div className="border-t border-light-outline bg-light-surface px-gutter-xl py-gutter-sm shrink-0">
           <button
             type="button"
             aria-expanded={showTechDetails}
             onClick={() => setShowTechDetails((prev) => !prev)}
-            className="w-full flex items-center justify-between text-left text-light-on-surface-muted hover:text-light-on-surface transition-colors duration-state-change"
+            className="w-full flex items-center justify-between text-left text-light-on-surface-muted hover:text-light-on-surface transition-colors duration-200"
           >
-            <span className="font-mono text-mono-sm">
-              {showTechDetails ? "▾" : "▸"} Technical verification details (NLI &amp; offsets)
+            <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm">
+              <span
+                className={`inline-block transition-transform duration-200 ease-spring ${
+                  showTechDetails ? "rotate-90" : "rotate-0"
+                }`}
+              >
+                ▸
+              </span>
+              Technical verification details (NLI &amp; offsets)
             </span>
             {claimVerdict && (
               <span className="font-mono text-mono-sm text-light-on-surface-muted tabular-nums">
@@ -332,42 +356,64 @@ export function EvidenceInspector({
             )}
           </button>
 
-          {showTechDetails && claimVerdict && (
-            <div className="pt-gutter-sm space-y-1.5 font-mono text-mono-sm text-light-on-surface-muted tabular-nums">
-              {taggedLinks.length > 0 ? (
-                taggedLinks.map(({ link, role }) => (
-                  <div key={`${role}:${link.span_id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className={role === "contradicting" ? "text-ios-red-text" : "text-ios-green-text"}>
-                      {role === "contradicting" ? "Contra" : "Entail"}{" "}
-                      {link.nli_scores
-                        ? (role === "contradicting"
-                            ? link.nli_scores.contradiction
-                            : link.nli_scores.entailment
-                          ).toFixed(2)
-                        : "n/a"}
-                    </span>
-                    <span>
-                      [{link.doc_title} · {link.start_char}:{link.end_char} · ch:{link.retrieval_channel}]
-                    </span>
-                    {link.deterministic_flags.notes.length > 0 && (
-                      <span className="text-ios-orange-text">
-                        ({link.deterministic_flags.notes.join(" ")})
-                      </span>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <div>No spans met retrieval/offset criteria.</div>
-              )}
-              {activeLink && (
-                <div className={sliceVerified ? "text-ios-green-text" : "text-ios-red-text"}>
-                  {sliceVerified
-                    ? `✓ Exact offset verified: canonical_text[${activeLink.start_char}:${activeLink.end_char}] === verbatim`
-                    : "✕ Offset verification failed"}
+          <div
+            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-spring ${
+              showTechDetails ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="overflow-hidden">
+              {claimVerdict && (
+                <div className="pt-gutter-sm space-y-1.5 font-mono text-mono-sm text-light-on-surface-muted tabular-nums">
+                  {taggedLinks.length > 0 ? (
+                    taggedLinks.map(({ link, role }) => (
+                      <div
+                        key={`${role}:${link.span_id}`}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                      >
+                        <span
+                          className={
+                            role === "contradicting"
+                              ? "text-ios-red-text"
+                              : "text-ios-green-text"
+                          }
+                        >
+                          {role === "contradicting" ? "Contra" : "Entail"}{" "}
+                          {link.nli_scores
+                            ? (role === "contradicting"
+                                ? link.nli_scores.contradiction
+                                : link.nli_scores.entailment
+                              ).toFixed(2)
+                            : "n/a"}
+                        </span>
+                        <span>
+                          [{link.doc_title} · {link.start_char}:{link.end_char} · ch:
+                          {link.retrieval_channel}]
+                        </span>
+                        {link.deterministic_flags.notes.length > 0 && (
+                          <span className="text-ios-orange-text">
+                            ({link.deterministic_flags.notes.join(" ")})
+                          </span>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div>No spans met retrieval/offset criteria.</div>
+                  )}
+                  {activeLink && (
+                    <div
+                      className={
+                        sliceVerified ? "text-ios-green-text" : "text-ios-red-text"
+                      }
+                    >
+                      {sliceVerified
+                        ? `✓ Exact offset verified: canonical_text[${activeLink.start_char}:${activeLink.end_char}] === verbatim`
+                        : "✕ Offset verification failed"}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
+          </div>
         </div>
       </div>
     </section>

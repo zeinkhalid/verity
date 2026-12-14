@@ -30,7 +30,7 @@ export function EvalScorecard({ report }: { report: EvalReport | null }) {
     verity && naive ? (verity.metrics.macro_f1 - naive.metrics.macro_f1) * 100 : 0;
 
   return (
-    <div className="mx-auto max-w-6xl w-full space-y-gutter-lg">
+    <div className="mx-auto max-w-6xl w-full space-y-gutter-lg animate-fade-up">
       {/* Header Card */}
       <div className="bg-light-surface-panel rounded-lg border border-light-outline shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md">
         <div>
@@ -58,7 +58,10 @@ export function EvalScorecard({ report }: { report: EvalReport | null }) {
       {/* KPI Summary Row */}
       {verity && (
         <div className="grid gap-gutter-md sm:grid-cols-2 lg:grid-cols-5">
-          <div className="bg-ios-blue-tint/70 border border-ios-blue/25 rounded-lg p-gutter-lg">
+          <div
+            style={{ animationDelay: "40ms" }}
+            className="bg-ios-blue-tint/70 border border-ios-blue/25 rounded-lg p-gutter-lg animate-fade-up transition-all duration-200 ease-spring hover:-translate-y-0.5 hover:shadow-md"
+          >
             <p className="font-label text-label-md text-ios-blue-text">VERITY Macro-F1</p>
             <p className="mt-1 font-title text-title-lg text-light-on-surface tabular-nums">
               {pct(verity.metrics.macro_f1)}
@@ -67,7 +70,10 @@ export function EvalScorecard({ report }: { report: EvalReport | null }) {
               +{f1Delta.toFixed(1)} pts vs Naive RAG
             </p>
           </div>
-          <div className="bg-light-surface-panel border border-light-outline rounded-lg shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-gutter-lg">
+          <div
+            style={{ animationDelay: "80ms" }}
+            className="bg-light-surface-panel border border-light-outline rounded-lg shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-gutter-lg animate-fade-up transition-all duration-200 ease-spring hover:-translate-y-0.5 hover:shadow-md"
+          >
             <p className="font-label text-label-md text-light-on-surface-muted">
               Conflict Recall
             </p>
@@ -78,7 +84,10 @@ export function EvalScorecard({ report }: { report: EvalReport | null }) {
               Disputed + Contradicted
             </p>
           </div>
-          <div className="bg-light-surface-panel border border-light-outline rounded-lg shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-gutter-lg">
+          <div
+            style={{ animationDelay: "120ms" }}
+            className="bg-light-surface-panel border border-light-outline rounded-lg shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-gutter-lg animate-fade-up transition-all duration-200 ease-spring hover:-translate-y-0.5 hover:shadow-md"
+          >
             <p className="font-label text-label-md text-light-on-surface-muted">
               Scope Drift Catch
             </p>
@@ -89,7 +98,10 @@ export function EvalScorecard({ report }: { report: EvalReport | null }) {
               vs {naive ? pct(naive.metrics.scope_drift_recall) : "0.0%"} Naive RAG
             </p>
           </div>
-          <div className="bg-light-surface-panel border border-light-outline rounded-lg shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-gutter-lg">
+          <div
+            style={{ animationDelay: "160ms" }}
+            className="bg-light-surface-panel border border-light-outline rounded-lg shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-gutter-lg animate-fade-up transition-all duration-200 ease-spring hover:-translate-y-0.5 hover:shadow-md"
+          >
             <p className="font-label text-label-md text-light-on-surface-muted">
               Hallucination Leak
             </p>
@@ -100,7 +112,10 @@ export function EvalScorecard({ report }: { report: EvalReport | null }) {
               Target &lt; 10.0%
             </p>
           </div>
-          <div className="bg-ios-green-tint/70 border border-ios-green/25 rounded-lg p-gutter-lg">
+          <div
+            style={{ animationDelay: "200ms" }}
+            className="bg-ios-green-tint/70 border border-ios-green/25 rounded-lg p-gutter-lg animate-fade-up transition-all duration-200 ease-spring hover:-translate-y-0.5 hover:shadow-md"
+          >
             <p className="font-label text-label-md text-ios-green-text">
               Offset Provenance
             </p>

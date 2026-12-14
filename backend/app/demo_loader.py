@@ -74,6 +74,7 @@ def load_demo_pack_into_workspace(
     pack_id: str,
     store: SQLiteStore,
     ingestion_service: IngestionService,
+    owner_id: str | None = None,
     packs_dir: Path | None = None,
 ) -> LoadDemoPackResponse:
     manifest = get_demo_pack(pack_id, packs_dir=packs_dir)
@@ -81,7 +82,11 @@ def load_demo_pack_into_workspace(
         raise FileNotFoundError(f"Demo pack '{pack_id}' not found.")
 
     ws = store.create_workspace(
-        WorkspaceRecord(name=manifest.name, description=manifest.description)
+        WorkspaceRecord(
+            owner_id=owner_id,
+            name=manifest.name,
+            description=manifest.description,
+        )
     )
     docs: list[DocumentSummary] = []
     for doc in manifest.documents:

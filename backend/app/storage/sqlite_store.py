@@ -16,9 +16,12 @@ from app.models import (
     AuditRunArtifact,
     DocumentRecord,
     DocumentSummary,
+    FlashcardRecord,
     NoteRecord,
+    QuizSet,
     SourceType,
     SpanChunk,
+    UserRecord,
     WorkspaceRecord,
 )
 
@@ -82,11 +85,21 @@ class SQLiteStore:
         with self._connect() as conn:
             conn.executescript(
                 """
+                CREATE TABLE IF NOT EXISTS users (
+                    user_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    email TEXT NOT NULL UNIQUE,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
                 CREATE TABLE IF NOT EXISTS workspaces (
                     workspace_id TEXT PRIMARY KEY,
+                    owner_id TEXT,
                     name TEXT NOT NULL,
                     description TEXT NOT NULL DEFAULT '',
-                    created_at TEXT NOT NULL
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (owner_id) REFERENCES users(user_id) ON DELETE CASCADE
                 );
 
                 CREATE TABLE IF NOT EXISTS documents (
@@ -153,8 +166,96 @@ class SQLiteStore:
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_notes_workspace ON notes(workspace_id, created_at DESC);
+
+                CREATE TABLE IF NOT EXISTS quizzes (
+                    quiz_id TEXT PRIMARY KEY,
+                    workspace_id TEXT NOT NULL,
+                    quiz_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (workspace_id) REFERENCES workspaces(workspace_id) ON DELETE CASCADE
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_quizzes_workspace ON quizzes(workspace_id, created_at DESC);
+
+                CREATE TABLE IF NOT EXISTS flashcards (
+                    card_id TEXT PRIMARY KEY,
+                    workspace_id TEXT NOT NULL,
+                    front TEXT NOT NULL,
+                    back TEXT NOT NULL,
+                    mastered INTEGER NOT NULL DEFAULT 0,
+                    source_doc_id TEXT NOT NULL,
+                    source_doc_title TEXT NOT NULL,
+                    start_char INTEGER NOT NULL,
+                    end_char INTEGER NOT NULL,
+                    source_quote TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (workspace_id) REFERENCES workspaces(workspace_id) ON DELETE CASCADE
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_flashcards_workspace ON flashcards(workspace_id, created_at DESC);
                 """
             )
+            # Safe schema migration for existing DBs created before auth
+            cols = {
+                r["name"]
+                for r in conn.execute("PRAGMA table_info(workspaces)").fetchall()
+            }
+            if "owner_id" not in cols:
+                conn.execute("ALTER TABLE workspaces ADD COLUMN owner_id TEXT")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_workspaces_owner ON workspaces(owner_id, created_at DESC)"
+            )
+
+    # === Users ===
+
+    def create_user(self, user: UserRecord) -> UserRecord:
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO users (user_id, name, email, password_hash, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    user.user_id,
+                    user.name,
+                    user.email.strip().lower(),
+                    user.password_hash,
+                    user.created_at.isoformat(),
+                ),
+            )
+        return user
+
+    def get_user_by_email(self, email: str) -> Optional[UserRecord]:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM users WHERE email = ?",
+                (email.strip().lower(),),
+            ).fetchone()
+        if not row:
+            return None
+        return UserRecord(
+            user_id=row["user_id"],
+            name=row["name"],
+            email=row["email"],
+            password_hash=row["password_hash"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+
+    def get_user_by_id(self, user_id: str) -> Optional[UserRecord]:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM users WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+        if not row:
+            return None
+        return UserRecord(
+            user_id=row["user_id"],
+            name=row["name"],
+            email=row["email"],
+            password_hash=row["password_hash"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
 
     # === Workspaces ===
 
@@ -162,11 +263,12 @@ class SQLiteStore:
         with self._connect() as conn:
             conn.execute(
                 """
-                INSERT INTO workspaces (workspace_id, name, description, created_at)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO workspaces (workspace_id, owner_id, name, description, created_at)
+                VALUES (?, ?, ?, ?, ?)
                 """,
                 (
                     workspace.workspace_id,
+                    workspace.owner_id,
                     workspace.name,
                     workspace.description,
                     workspace.created_at.isoformat(),
@@ -174,35 +276,66 @@ class SQLiteStore:
             )
         return workspace
 
-    def get_workspace(self, workspace_id: str) -> Optional[WorkspaceRecord]:
+    def get_workspace(
+        self, workspace_id: str, *, owner_id: Optional[str] = None
+    ) -> Optional[WorkspaceRecord]:
+        sql = "SELECT * FROM workspaces WHERE workspace_id = ?"
+        params: list[object] = [workspace_id]
+        if owner_id is not None:
+            sql += " AND owner_id = ?"
+            params.append(owner_id)
         with self._connect() as conn:
-            row = conn.execute(
-                "SELECT * FROM workspaces WHERE workspace_id = ?",
-                (workspace_id,),
-            ).fetchone()
+            row = conn.execute(sql, params).fetchone()
         if not row:
             return None
         return WorkspaceRecord(
             workspace_id=row["workspace_id"],
+            owner_id=row["owner_id"],
             name=row["name"],
             description=row["description"],
             created_at=datetime.fromisoformat(row["created_at"]),
         )
 
-    def list_workspaces(self) -> list[WorkspaceRecord]:
+    def list_workspaces(self, *, owner_id: Optional[str] = None) -> list[WorkspaceRecord]:
+        sql = "SELECT * FROM workspaces"
+        params: list[object] = []
+        if owner_id is not None:
+            sql += " WHERE owner_id = ?"
+            params.append(owner_id)
+        sql += " ORDER BY created_at DESC"
         with self._connect() as conn:
-            rows = conn.execute(
-                "SELECT * FROM workspaces ORDER BY created_at DESC"
-            ).fetchall()
+            rows = conn.execute(sql, params).fetchall()
         return [
             WorkspaceRecord(
                 workspace_id=r["workspace_id"],
+                owner_id=r["owner_id"],
                 name=r["name"],
                 description=r["description"],
                 created_at=datetime.fromisoformat(r["created_at"]),
             )
             for r in rows
         ]
+
+    def delete_workspace(
+        self, workspace_id: str, *, owner_id: Optional[str] = None
+    ) -> bool:
+        with self._connect() as conn:
+            if owner_id is not None:
+                row = conn.execute(
+                    "SELECT workspace_id FROM workspaces WHERE workspace_id = ? AND owner_id = ?",
+                    (workspace_id, owner_id),
+                ).fetchone()
+                if not row:
+                    return False
+            conn.execute(
+                "DELETE FROM chunks_fts WHERE workspace_id = ?",
+                (workspace_id,),
+            )
+            cur = conn.execute(
+                "DELETE FROM workspaces WHERE workspace_id = ?",
+                (workspace_id,),
+            )
+        return cur.rowcount > 0
 
     # === Documents & Chunks ===
 
@@ -606,5 +739,132 @@ class SQLiteStore:
             cur = conn.execute(
                 "DELETE FROM notes WHERE workspace_id = ? AND note_id = ?",
                 (workspace_id, note_id),
+            )
+        return cur.rowcount > 0
+
+    # === Practice Quizzes ===
+
+    def save_quiz(self, quiz: QuizSet) -> QuizSet:
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO quizzes (quiz_id, workspace_id, quiz_json, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    quiz.quiz_id,
+                    quiz.workspace_id,
+                    quiz.model_dump_json(),
+                    quiz.created_at.isoformat(),
+                ),
+            )
+        return quiz
+
+    def list_quizzes(self, workspace_id: str, limit: int = 10) -> list[QuizSet]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT quiz_json FROM quizzes
+                WHERE workspace_id = ?
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (workspace_id, limit),
+            ).fetchall()
+        return [QuizSet.model_validate_json(r["quiz_json"]) for r in rows]
+
+    # === Active-Recall Flashcards ===
+
+    def save_flashcards(self, cards: list[FlashcardRecord]) -> list[FlashcardRecord]:
+        with self._connect() as conn:
+            for card in cards:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO flashcards (
+                        card_id, workspace_id, front, back, mastered,
+                        source_doc_id, source_doc_title, start_char, end_char,
+                        source_quote, created_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        card.card_id,
+                        card.workspace_id,
+                        card.front,
+                        card.back,
+                        1 if card.mastered else 0,
+                        card.source_doc_id,
+                        card.source_doc_title,
+                        card.start_char,
+                        card.end_char,
+                        card.source_quote,
+                        card.created_at.isoformat(),
+                    ),
+                )
+        return cards
+
+    def list_flashcards(self, workspace_id: str, limit: int = 100) -> list[FlashcardRecord]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM flashcards
+                WHERE workspace_id = ?
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (workspace_id, limit),
+            ).fetchall()
+        return [
+            FlashcardRecord(
+                card_id=r["card_id"],
+                workspace_id=r["workspace_id"],
+                front=r["front"],
+                back=r["back"],
+                mastered=bool(r["mastered"]),
+                source_doc_id=r["source_doc_id"],
+                source_doc_title=r["source_doc_title"],
+                start_char=r["start_char"],
+                end_char=r["end_char"],
+                source_quote=r["source_quote"],
+                created_at=datetime.fromisoformat(r["created_at"]),
+            )
+            for r in rows
+        ]
+
+    def update_flashcard_mastered(
+        self, workspace_id: str, card_id: str, mastered: bool
+    ) -> Optional[FlashcardRecord]:
+        with self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE flashcards SET mastered = ? WHERE workspace_id = ? AND card_id = ?",
+                (1 if mastered else 0, workspace_id, card_id),
+            )
+            if cur.rowcount == 0:
+                return None
+            row = conn.execute(
+                "SELECT * FROM flashcards WHERE workspace_id = ? AND card_id = ?",
+                (workspace_id, card_id),
+            ).fetchone()
+        if not row:
+            return None
+        return FlashcardRecord(
+            card_id=row["card_id"],
+            workspace_id=row["workspace_id"],
+            front=row["front"],
+            back=row["back"],
+            mastered=bool(row["mastered"]),
+            source_doc_id=row["source_doc_id"],
+            source_doc_title=row["source_doc_title"],
+            start_char=row["start_char"],
+            end_char=row["end_char"],
+            source_quote=row["source_quote"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+
+    def delete_flashcard(self, workspace_id: str, card_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM flashcards WHERE workspace_id = ? AND card_id = ?",
+                (workspace_id, card_id),
             )
         return cur.rowcount > 0

@@ -11,6 +11,9 @@ build/
 
 # Environment & Local Data
 .env
+.env.local
+.env.*.local
+.auth_secret
 data/
 *.db
 *.db-shm
@@ -22,6 +25,7 @@ frontend/node_modules/
 frontend/.next/
 frontend/.next-replay/
 frontend/out/
+*.tsbuildinfo
 
 # OS & Editors
 .DS_Store

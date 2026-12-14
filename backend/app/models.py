@@ -22,6 +22,14 @@ class SourceType(str, Enum):
     TXT = "txt"
     MD = "md"
     PDF = "pdf"
+    PPTX = "pptx"
+    DOCX = "docx"
+    CSV = "csv"
+    AUDIO = "audio"
+    VIDEO = "video"
+    IMAGE = "image"
+    YOUTUBE = "youtube"
+    WEB = "web"
 
 
 class ClaimType(str, Enum):
@@ -58,9 +66,51 @@ class RunMode(str, Enum):
 
 class WorkspaceRecord(BaseModel):
     workspace_id: str = Field(default_factory=lambda: new_id("ws"))
+    owner_id: Optional[str] = None
     name: str = Field(min_length=1, max_length=120)
     description: str = ""
     created_at: datetime = Field(default_factory=utc_now)
+
+
+class UserRecord(BaseModel):
+    user_id: str = Field(default_factory=lambda: new_id("usr"))
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(min_length=3, max_length=255)
+    password_hash: str
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class UserPublic(BaseModel):
+    user_id: str
+    name: str
+    email: str
+    created_at: datetime
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=6, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str = Field(min_length=20)
+
+
+class AuthProvidersResponse(BaseModel):
+    google_enabled: bool = False
+    google_client_id: Optional[str] = None
+
+
+class AuthTokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserPublic
 
 
 class DocumentRecord(BaseModel):
@@ -201,6 +251,106 @@ class CreateNoteRequest(BaseModel):
     quote: Optional[str] = None
 
 
+# === Student Study Studio (Practice Quizzes & Active-Recall Flashcards) ===
+
+
+class QuizQuestion(BaseModel):
+    question_id: str = Field(default_factory=lambda: new_id("q"))
+    question: str = Field(min_length=5)
+    options: list[str] = Field(min_length=2, max_length=6)
+    correct_index: int = Field(ge=0)
+    explanation: str = ""
+    source_doc_id: str
+    source_doc_title: str
+    start_char: int = Field(ge=0)
+    end_char: int = Field(gt=0)
+    source_quote: str = Field(min_length=1)
+
+
+class QuizSet(BaseModel):
+    quiz_id: str = Field(default_factory=lambda: new_id("quiz"))
+    workspace_id: str
+    topic: Optional[str] = None
+    questions: list[QuizQuestion] = Field(default_factory=list)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class GenerateQuizRequest(BaseModel):
+    topic: Optional[str] = None
+    num_questions: int = Field(default=5, ge=1, le=15)
+
+
+class FlashcardRecord(BaseModel):
+    card_id: str = Field(default_factory=lambda: new_id("card"))
+    workspace_id: str
+    front: str = Field(min_length=2)
+    back: str = Field(min_length=2)
+    mastered: bool = False
+    source_doc_id: str
+    source_doc_title: str
+    start_char: int = Field(ge=0)
+    end_char: int = Field(gt=0)
+    source_quote: str = Field(min_length=1)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class GenerateFlashcardsRequest(BaseModel):
+    topic: Optional[str] = None
+    num_cards: int = Field(default=8, ge=1, le=20)
+
+
+class UpdateFlashcardRequest(BaseModel):
+    mastered: bool
+
+
+# === Writing Studio (AI-Style Analyzer & Natural Voice Polisher) ===
+
+
+class WritingStyleFlag(BaseModel):
+    start_char: int = Field(ge=0)
+    end_char: int = Field(gt=0)
+    flagged_text: str
+    category: str  # "ai_cliche" | "wordy_filler" | "repetitive_opener"
+    suggestion: str
+
+
+class WritingMetrics(BaseModel):
+    word_count: int = 0
+    sentence_count: int = 0
+    avg_sentence_length: float = 0.0
+    burstiness_score: int = Field(ge=0, le=100)
+    lexical_diversity: int = Field(ge=0, le=100)
+    cliche_count: int = 0
+    passive_voice_pct: float = 0.0
+
+
+class WritingAnalysisResponse(BaseModel):
+    naturalness_score: int = Field(ge=0, le=100)
+    style_label: str
+    disclaimer: str
+    metrics: WritingMetrics
+    flags: list[WritingStyleFlag] = Field(default_factory=list)
+    tips: list[str] = Field(default_factory=list)
+
+
+class AnalyzeWritingRequest(BaseModel):
+    text: str = Field(min_length=10, max_length=15000)
+
+
+class PolishWritingRequest(BaseModel):
+    text: str = Field(min_length=10, max_length=15000)
+    tone: str = Field(default="natural")  # "natural" | "academic" | "concise"
+
+
+class WritingPolishResponse(BaseModel):
+    tone: str
+    original_text: str
+    polished_text: str
+    used_llm: bool
+    before_analysis: WritingAnalysisResponse
+    after_analysis: WritingAnalysisResponse
+
+
 # === Phase 1 API Request / Response Contracts ===
 
 class CreateWorkspaceRequest(BaseModel):
@@ -212,6 +362,11 @@ class IngestTextRequest(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     source_type: SourceType = SourceType.MD
     content: str = Field(min_length=1)
+
+
+class IngestUrlRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+    title: Optional[str] = Field(default=None, max_length=255)
 
 
 class IngestResponse(BaseModel):

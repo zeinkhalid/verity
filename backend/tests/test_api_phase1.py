@@ -17,8 +17,15 @@ def _build_test_client(tmp_path: Path) -> TestClient:
     cfg = Settings(db_path=db_path, embedding_backend="hash")
     store = SQLiteStore(db_path)
     embedder = HashEmbedder(dimension=384)
-    app = create_app(config=cfg, store=store, embedder=embedder)
-    return TestClient(app)
+    app = create_app(config=cfg, store=store, embedder=embedder, auth_secret="test-secret")
+    client = TestClient(app)
+    reg = client.post(
+        "/api/auth/register",
+        json={"name": "Test User", "email": "phase1@verity.test", "password": "password123"},
+    )
+    assert reg.status_code == 201
+    client.headers["Authorization"] = f"Bearer {reg.json()['access_token']}"
+    return client
 
 
 def test_workspace_ingest_dedupe_search_and_delete_flow(tmp_path: Path) -> None:

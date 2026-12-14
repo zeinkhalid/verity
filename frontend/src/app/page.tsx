@@ -2,72 +2,235 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  DEMO_PACK_CATALOG,
+  FORCED_REPLAY_MODE,
   checkBackendHealth,
   createLiveNote,
+  createLiveWorkspace,
+  deleteLiveDocument,
+  deleteLiveFlashcard,
   deleteLiveNote,
+  deleteLiveWorkspace,
+  fetchCurrentUser,
+  generateLiveFlashcards,
+  generateLiveQuiz,
+  ingestLiveTextDocument,
+  ingestLiveUrlDocument,
+  listLiveDocuments,
+  listLiveFlashcards,
   listLiveNotes,
-  loadEvalReport,
+  listLiveQuizzes,
+  listLiveRuns,
+  listLiveWorkspaces,
   loadLiveDemoPack,
   loadStaticReplayBundle,
-  runLiveAuditDraft,
+  logoutUser,
   runLiveQA,
   runLiveStudyReviewer,
+  updateLiveFlashcard,
   uploadLiveDocument,
 } from "@/lib/api";
 import type {
   AuditRunArtifact,
   ClaimVerdict,
   DocumentRecord,
-  EvalReport,
+  FlashcardRecord,
   NoteRecord,
-  ReplayBundle,
-  RunMode,
-  VerdictLabel,
+  QuizSet,
+  SourceFocusSpan,
+  SourceType,
+  UserPublic,
   WorkspaceRecord,
 } from "@/lib/types";
-import { EvidenceInspector } from "@/components/EvidenceInspector";
-import { EvalScorecard } from "@/components/EvalScorecard";
+import { AuthScreen } from "@/components/AuthScreen";
+import { FlashcardsPane } from "@/components/FlashcardsPane";
+import { PracticeQuizPane } from "@/components/PracticeQuizPane";
+import { SourceReaderPane } from "@/components/SourceReaderPane";
 import { VERDICT_META, VerdictBadge } from "@/components/VerdictBadge";
+import { VerityWordmark } from "@/components/VerityWordmark";
+import { WritingStudioView } from "@/components/WritingStudioPane";
+import { exportStudySheetMarkdown, printStudySheetPdf } from "@/lib/export";
 
-const DOC_ICON_TONES = [
-  "bg-ios-blue-tint text-ios-blue",
-  "bg-ios-green-tint text-ios-green",
-  "bg-ios-red-tint text-ios-red",
-  "bg-ios-orange-tint text-ios-orange",
+type StudyTab = "ask" | "quiz" | "flashcards" | "reviewer" | "writing";
+
+const STUDY_TABS: { id: StudyTab; label: string }[] = [
+  { id: "ask", label: "Ask Notes" },
+  { id: "quiz", label: "Practice Quiz" },
+  { id: "flashcards", label: "Flashcards" },
+  { id: "reviewer", label: "Study Sheet" },
+  { id: "writing", label: "Writing" },
 ];
 
-function formatCharCount(chars: number): string {
-  const approxPages = Math.max(1, Math.round(chars / 1800));
-  return `${chars.toLocaleString()} chars · ~${approxPages}p`;
+function TabIcon({ id, active }: { id: StudyTab; active: boolean }) {
+  const cls = `w-3.5 h-3.5 shrink-0 transition-colors duration-state-change ${
+    active ? "text-sage" : "text-ink-muted"
+  }`;
+
+  switch (id) {
+    case "ask":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "quiz":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "flashcards":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <rect x="4" y="6" width="16" height="13" rx="2" />
+          <path d="M8 3h8" strokeLinecap="round" />
+        </svg>
+      );
+    case "reviewer":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M14 2v6h6M8 13h8M8 17h5" strokeLinecap="round" />
+        </svg>
+      );
+    case "writing":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+  }
 }
 
-export default function VerityHomePage() {
-  const [view, setView] = useState<"workspace" | "benchmarks">("workspace");
+const ACCEPTED_FILE_TYPES =
+  ".pdf,.pptx,.docx,.md,.txt,.csv,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.mov,.webm,.mkv,.avi,.mpeg,.png,.jpg,.jpeg,.webp";
+
+const SOURCE_TYPE_BADGE: Record<SourceType, string> = {
+  pdf: "PDF",
+  pptx: "PPT",
+  docx: "DOC",
+  md: "MD",
+  txt: "TXT",
+  csv: "CSV",
+  audio: "AUDIO",
+  video: "VIDEO",
+  image: "IMG",
+  youtube: "YT",
+  web: "WEB",
+};
+
+function formatDocMeta(chars: number, sourceType: SourceType): string {
+  const approxPages = Math.max(1, Math.round(chars / 1800));
+  if (sourceType === "pptx") {
+    return `${approxPages} ${approxPages === 1 ? "slide" : "slides"}`;
+  }
+  if (sourceType === "audio" || sourceType === "video" || sourceType === "youtube") {
+    return "Transcript";
+  }
+  if (sourceType === "image") {
+    return "Extracted notes";
+  }
+  return `${approxPages} ${approxPages === 1 ? "page" : "pages"}`;
+}
+
+export default function VerityStudyWorkspace() {
   const [backendOnline, setBackendOnline] = useState<boolean>(false);
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<UserPublic | null>(null);
 
-  const [selectedPackId, setSelectedPackId] = useState<string>("sleep_memory_study");
-  const [demoMenuOpen, setDemoMenuOpen] = useState<boolean>(false);
-  const [mode, setMode] = useState<RunMode>("draft_audit");
-
+  const [activeTab, setActiveTab] = useState<StudyTab>("ask");
+  const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [workspace, setWorkspace] = useState<WorkspaceRecord | null>(null);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [notes, setNotes] = useState<NoteRecord[]>([]);
-  const [replayCache, setReplayCache] = useState<ReplayBundle | null>(null);
 
+  // Per-tab study state
   const [questionText, setQuestionText] = useState<string>("");
-  const [draftText, setDraftText] = useState<string>("");
   const [reviewerTopic, setReviewerTopic] = useState<string>("");
-  const [activeRun, setActiveRun] = useState<AuditRunArtifact | null>(null);
-  const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
+  const [qaRun, setQaRun] = useState<AuditRunArtifact | null>(null);
+  const [reviewerRun, setReviewerRun] = useState<AuditRunArtifact | null>(null);
+  const [activeQuiz, setActiveQuiz] = useState<QuizSet | null>(null);
+  const [flashcards, setFlashcards] = useState<FlashcardRecord[]>([]);
+
+  // Right-pane Source Reader sync
+  const [selectedClaim, setSelectedClaim] = useState<ClaimVerdict | null>(null);
+  const [activeSpan, setActiveSpan] = useState<SourceFocusSpan | null>(null);
   const [forcedDocId, setForcedDocId] = useState<string | null>(null);
 
-  const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
+  // Inline creation forms
+  const [creatingNotebook, setCreatingNotebook] = useState<boolean>(false);
+  const [newNotebookName, setNewNotebookName] = useState<string>("");
+  const [pasteModalOpen, setPasteModalOpen] = useState<boolean>(false);
+  const [pasteTitle, setPasteTitle] = useState<string>("");
+  const [pasteContent, setPasteContent] = useState<string>("");
+  const [urlModalOpen, setUrlModalOpen] = useState<boolean>(false);
+  const [urlInput, setUrlInput] = useState<string>("");
+  const [urlTitle, setUrlTitle] = useState<string>("");
+  const [ingestingStatus, setIngestingStatus] = useState<string | null>(null);
+
   const [loading, setLoading] = useState<boolean>(true);
-  const [running, setRunning] = useState<boolean>(false);
+  const [busyTab, setBusyTab] = useState<StudyTab | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function openLiveWorkspace(ws: WorkspaceRecord, mounted = true) {
+    setLoading(true);
+    setErrorMsg(null);
+    setSelectedClaim(null);
+    setActiveSpan(null);
+    setForcedDocId(null);
+    setQuestionText("");
+    setReviewerTopic("");
+
+    try {
+      const [docs, wsNotes, runs, quizzes, cards] = await Promise.all([
+        listLiveDocuments(ws.workspace_id),
+        listLiveNotes(ws.workspace_id),
+        listLiveRuns(ws.workspace_id),
+        listLiveQuizzes(ws.workspace_id),
+        listLiveFlashcards(ws.workspace_id),
+      ]);
+      if (!mounted) return;
+      setWorkspace(ws);
+      setDocuments(docs);
+      setNotes(wsNotes);
+      setActiveQuiz(quizzes[0] ?? null);
+      setFlashcards(cards);
+
+      const latestQa = runs.find((r) => r.mode === "qa") ?? null;
+      const latestRev = runs.find((r) => r.mode === "reviewer") ?? null;
+      setQaRun(latestQa);
+      setReviewerRun(latestRev);
+    } catch (err) {
+      if (mounted) {
+        setErrorMsg(err instanceof Error ? err.message : "Failed to load notebook.");
+      }
+    } finally {
+      if (mounted) setLoading(false);
+    }
+  }
+
+  async function loadUserWorkspaces(mounted = true) {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      let existing = await listLiveWorkspaces();
+      if (!mounted) return;
+      if (existing.length === 0) {
+        const blank = await createLiveWorkspace("My First Class");
+        existing = [blank];
+      }
+      if (!mounted) return;
+      setWorkspaces(existing);
+      await openLiveWorkspace(existing[0], mounted);
+    } catch (err) {
+      if (mounted) {
+        setErrorMsg(err instanceof Error ? err.message : "Could not load notebooks.");
+        setLoading(false);
+      }
+    }
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -76,148 +239,111 @@ export default function VerityHomePage() {
       if (!mounted) return;
       setBackendOnline(health.online);
 
-      try {
-        const report = await loadEvalReport(health.online);
-        if (mounted) setEvalReport(report);
-      } catch {
-        // Non-fatal
+      if (health.online) {
+        const me = await fetchCurrentUser();
+        if (!mounted) return;
+        setCurrentUser(me);
+        setAuthChecked(true);
+        if (me) {
+          await loadUserWorkspaces(mounted);
+        } else {
+          setLoading(false);
+        }
+      } else if (FORCED_REPLAY_MODE) {
+        setAuthChecked(true);
+        try {
+          const replay = await loadStaticReplayBundle("sleep_memory_study");
+          if (!mounted) return;
+          setWorkspace(replay.workspace);
+          setDocuments(replay.documents);
+          setQaRun(replay.qa_run);
+          setReviewerRun(replay.reviewer_run ?? null);
+        } finally {
+          if (mounted) setLoading(false);
+        }
+      } else {
+        setAuthChecked(true);
+        setLoading(false);
       }
-
-      await selectPack("sleep_memory_study", health.online, "draft_audit", mounted);
     }
     bootstrap();
     return () => {
       mounted = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function pickInitialClaimId(run: AuditRunArtifact): string | null {
-    const interesting =
-      run.claims.find((c) => c.verdict === "DISPUTED") ??
-      run.claims.find((c) => c.verdict === "CONTRADICTED") ??
-      run.claims.find((c) => c.verdict === "SCOPE_DRIFT") ??
-      run.claims[0];
-    return interesting?.claim.claim_id ?? null;
+  async function handleAuthenticated(user: UserPublic) {
+    setCurrentUser(user);
+    await loadUserWorkspaces(true);
   }
 
-  function getReplayRunForMode(bundle: ReplayBundle, targetMode: RunMode): AuditRunArtifact {
-    if (targetMode === "draft_audit") return bundle.draft_audit_run;
-    if (targetMode === "reviewer" && bundle.reviewer_run) return bundle.reviewer_run;
-    return bundle.qa_run;
+  function handleSignOut() {
+    logoutUser();
+    setCurrentUser(null);
+    setWorkspaces([]);
+    setWorkspace(null);
+    setDocuments([]);
+    setNotes([]);
+    setQaRun(null);
+    setReviewerRun(null);
+    setActiveQuiz(null);
+    setFlashcards([]);
+    setSelectedClaim(null);
+    setActiveSpan(null);
+    setForcedDocId(null);
+    setErrorMsg(null);
   }
 
-  async function selectPack(
-    packId: string,
-    useLive: boolean,
-    targetMode: RunMode = mode,
-    mounted = true
-  ) {
+  async function handleCreateNotebook(e: React.FormEvent) {
+    e.preventDefault();
+    const name = newNotebookName.trim();
+    if (!name || !backendOnline) return;
+    setErrorMsg(null);
+    try {
+      const created = await createLiveWorkspace(name);
+      setWorkspaces((prev) => [created, ...prev]);
+      setNewNotebookName("");
+      setCreatingNotebook(false);
+      await openLiveWorkspace(created);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to create notebook.");
+    }
+  }
+
+  async function handleDeleteNotebook(wsId: string) {
+    if (!backendOnline) return;
+    setErrorMsg(null);
+    try {
+      await deleteLiveWorkspace(wsId);
+      const remaining = workspaces.filter((w) => w.workspace_id !== wsId);
+      if (remaining.length === 0) {
+        const blank = await createLiveWorkspace("My First Class");
+        setWorkspaces([blank]);
+        await openLiveWorkspace(blank);
+      } else {
+        setWorkspaces(remaining);
+        if (workspace?.workspace_id === wsId) {
+          await openLiveWorkspace(remaining[0]);
+        }
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to delete notebook.");
+    }
+  }
+
+  async function handleLoadSampleClass() {
+    if (!backendOnline) return;
     setLoading(true);
     setErrorMsg(null);
-    setSelectedPackId(packId);
-    setDemoMenuOpen(false);
-    setForcedDocId(null);
-    setMode(targetMode);
-
     try {
-      const replay = await loadStaticReplayBundle(packId);
-      if (!mounted) return;
-      setReplayCache(replay);
-
-      if (useLive) {
-        const live = await loadLiveDemoPack(packId);
-        if (!mounted) return;
-        setWorkspace(live.workspace);
-        setDocuments(live.documents);
-        setQuestionText(live.sample_qa_question);
-        setDraftText(live.sample_flawed_ai_draft);
-        setNotes(await listLiveNotes(live.workspace.workspace_id));
-
-        const run =
-          targetMode === "draft_audit"
-            ? await runLiveAuditDraft(
-                live.workspace.workspace_id,
-                live.sample_flawed_ai_draft
-              )
-            : targetMode === "reviewer"
-            ? await runLiveStudyReviewer(live.workspace.workspace_id)
-            : await runLiveQA(live.workspace.workspace_id, live.sample_qa_question);
-        if (!mounted) return;
-        setActiveRun(run);
-        setSelectedClaimId(pickInitialClaimId(run));
-      } else {
-        setWorkspace(replay.workspace);
-        setDocuments(replay.documents);
-        setQuestionText(replay.sample_qa_question);
-        setDraftText(replay.sample_flawed_ai_draft);
-        setNotes([]);
-        const run = getReplayRunForMode(replay, targetMode);
-        setActiveRun(run);
-        setSelectedClaimId(pickInitialClaimId(run));
-      }
+      const loaded = await loadLiveDemoPack("sleep_memory_study");
+      const refreshed = await listLiveWorkspaces();
+      setWorkspaces(refreshed);
+      await openLiveWorkspace(loaded.workspace);
     } catch (err) {
-      if (mounted) {
-        setErrorMsg(err instanceof Error ? err.message : "Failed to load demo pack.");
-      }
-    } finally {
-      if (mounted) setLoading(false);
-    }
-  }
-
-  async function handleModeSwitch(nextMode: RunMode) {
-    setView("workspace");
-    setMode(nextMode);
-    setForcedDocId(null);
-
-    if (!backendOnline && replayCache) {
-      const run = getReplayRunForMode(replayCache, nextMode);
-      setActiveRun(run);
-      setSelectedClaimId(pickInitialClaimId(run));
-      return;
-    }
-
-    if (backendOnline && workspace) {
-      setRunning(true);
-      setErrorMsg(null);
-      try {
-        const run =
-          nextMode === "draft_audit"
-            ? await runLiveAuditDraft(workspace.workspace_id, draftText)
-            : nextMode === "reviewer"
-            ? await runLiveStudyReviewer(workspace.workspace_id, reviewerTopic)
-            : await runLiveQA(workspace.workspace_id, questionText);
-        setActiveRun(run);
-        setSelectedClaimId(pickInitialClaimId(run));
-      } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : "Verification run failed.");
-      } finally {
-        setRunning(false);
-      }
-    }
-  }
-
-  async function handleRunSubmit() {
-    if (!backendOnline || !workspace) return;
-    setRunning(true);
-    setErrorMsg(null);
-    setForcedDocId(null);
-    try {
-      let run: AuditRunArtifact;
-      if (mode === "draft_audit") {
-        if (!draftText.trim()) return;
-        run = await runLiveAuditDraft(workspace.workspace_id, draftText.trim());
-      } else if (mode === "reviewer") {
-        run = await runLiveStudyReviewer(workspace.workspace_id, reviewerTopic);
-      } else {
-        if (!questionText.trim()) return;
-        run = await runLiveQA(workspace.workspace_id, questionText.trim());
-      }
-      setActiveRun(run);
-      setSelectedClaimId(pickInitialClaimId(run));
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Verification run failed.");
-    } finally {
-      setRunning(false);
+      setErrorMsg(err instanceof Error ? err.message : "Failed to load sample class.");
+      setLoading(false);
     }
   }
 
@@ -225,575 +351,920 @@ export default function VerityHomePage() {
     const file = e.target.files?.[0];
     if (!file || !workspace || !backendOnline) return;
     setErrorMsg(null);
+    const lower = file.name.toLowerCase();
+    const isMedia = /\.(mp3|wav|m4a|aac|ogg|flac|mp4|mov|webm|mkv|avi|mpeg|png|jpg|jpeg|webp)$/.test(
+      lower
+    );
+    setIngestingStatus(
+      isMedia
+        ? `Transcribing ${file.name}...`
+        : `Extracting text from ${file.name}...`
+    );
     try {
       const doc = await uploadLiveDocument(workspace.workspace_id, file);
-      setDocuments((prev) => [doc, ...prev]);
+      setDocuments((prev) => [doc, ...prev.filter((d) => d.doc_id !== doc.doc_id)]);
       setForcedDocId(doc.doc_id);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "File upload failed.");
     } finally {
+      setIngestingStatus(null);
       e.target.value = "";
     }
   }
 
-  async function handlePinClaim(
-    cv: ClaimVerdict,
-    quote?: string,
-    docId?: string
+  async function handleUrlSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!workspace || !backendOnline) return;
+    const rawUrl = urlInput.trim();
+    if (!rawUrl) return;
+    setErrorMsg(null);
+    const isYoutube = /youtu\.be|youtube\.com/i.test(rawUrl);
+    setIngestingStatus(
+      isYoutube
+        ? "Transcribing YouTube video..."
+        : "Importing webpage content..."
+    );
+    try {
+      const doc = await ingestLiveUrlDocument(workspace.workspace_id, rawUrl, urlTitle);
+      setDocuments((prev) => [doc, ...prev.filter((d) => d.doc_id !== doc.doc_id)]);
+      setUrlInput("");
+      setUrlTitle("");
+      setUrlModalOpen(false);
+      setForcedDocId(doc.doc_id);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to import URL.");
+    } finally {
+      setIngestingStatus(null);
+    }
+  }
+
+  async function handlePasteSourceSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!workspace || !backendOnline) return;
+    const title = pasteTitle.trim() || `Class Notes ${documents.length + 1}.md`;
+    const content = pasteContent.trim();
+    if (!content) return;
+    setErrorMsg(null);
+    try {
+      const doc = await ingestLiveTextDocument(workspace.workspace_id, title, content);
+      setDocuments((prev) => [doc, ...prev.filter((d) => d.doc_id !== doc.doc_id)]);
+      setPasteTitle("");
+      setPasteContent("");
+      setPasteModalOpen(false);
+      setForcedDocId(doc.doc_id);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to save notes.");
+    }
+  }
+
+  async function handleDeleteDocument(docId: string) {
+    if (!workspace || !backendOnline) return;
+    setErrorMsg(null);
+    try {
+      await deleteLiveDocument(workspace.workspace_id, docId);
+      setDocuments((prev) => prev.filter((d) => d.doc_id !== docId));
+      if (forcedDocId === docId) setForcedDocId(null);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to remove source.");
+    }
+  }
+
+  // === Study Actions ===
+
+  async function handleAskSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!backendOnline || !workspace || !questionText.trim()) return;
+    setBusyTab("ask");
+    setErrorMsg(null);
+    setActiveSpan(null);
+    setForcedDocId(null);
+    try {
+      const run = await runLiveQA(workspace.workspace_id, questionText.trim());
+      setQaRun(run);
+      setSelectedClaim(run.claims[0] ?? null);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not answer question.");
+    } finally {
+      setBusyTab(null);
+    }
+  }
+
+  async function handleGenerateReviewer(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (!backendOnline || !workspace) return;
+    setBusyTab("reviewer");
+    setErrorMsg(null);
+    setActiveSpan(null);
+    setForcedDocId(null);
+    try {
+      const run = await runLiveStudyReviewer(workspace.workspace_id, reviewerTopic);
+      setReviewerRun(run);
+      setSelectedClaim(run.claims[0] ?? null);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not build study sheet.");
+    } finally {
+      setBusyTab(null);
+    }
+  }
+
+  async function handleGenerateQuiz(topic: string) {
+    if (!backendOnline || !workspace) return;
+    setBusyTab("quiz");
+    setErrorMsg(null);
+    try {
+      const quiz = await generateLiveQuiz(workspace.workspace_id, topic, 5);
+      setActiveQuiz(quiz);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not generate quiz.");
+    } finally {
+      setBusyTab(null);
+    }
+  }
+
+  async function handleGenerateFlashcards(topic: string) {
+    if (!backendOnline || !workspace) return;
+    setBusyTab("flashcards");
+    setErrorMsg(null);
+    try {
+      const created = await generateLiveFlashcards(workspace.workspace_id, topic, 8);
+      setFlashcards((prev) => [...created, ...prev]);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not generate flashcards.");
+    } finally {
+      setBusyTab(null);
+    }
+  }
+
+  async function handleToggleFlashcard(cardId: string, mastered: boolean) {
+    if (!workspace || !backendOnline) return;
+    setFlashcards((prev) =>
+      prev.map((c) => (c.card_id === cardId ? { ...c, mastered } : c))
+    );
+    try {
+      await updateLiveFlashcard(workspace.workspace_id, cardId, mastered);
+    } catch {
+      setFlashcards((prev) =>
+        prev.map((c) => (c.card_id === cardId ? { ...c, mastered: !mastered } : c))
+      );
+    }
+  }
+
+  async function handleDeleteFlashcard(cardId: string) {
+    if (!workspace || !backendOnline) return;
+    setFlashcards((prev) => prev.filter((c) => c.card_id !== cardId));
+    await deleteLiveFlashcard(workspace.workspace_id, cardId);
+  }
+
+  async function handleSaveNote(
+    title: string,
+    content: string,
+    docId?: string,
+    quote?: string
   ) {
-    const title = VERDICT_META[cv.verdict].pillLabel;
-    const content = cv.claim.text;
-    if (backendOnline && workspace) {
-      try {
-        const saved = await createLiveNote(workspace.workspace_id, {
-          title,
-          content,
-          claim_id: cv.claim.claim_id,
-          doc_id: docId ?? null,
-          quote: quote ?? null,
-        });
-        setNotes((prev) => [saved, ...prev]);
-      } catch {
-        setErrorMsg("Could not save pinned note.");
-      }
-    } else {
-      // Static replay mode: keep pinned notes smoothly in local session state
-      const localNote: NoteRecord = {
-        note_id: `local_${Date.now()}`,
-        workspace_id: workspace?.workspace_id ?? selectedPackId,
+    if (!workspace || !backendOnline) return;
+    try {
+      const saved = await createLiveNote(workspace.workspace_id, {
         title,
         content,
-        claim_id: cv.claim.claim_id,
         doc_id: docId ?? null,
         quote: quote ?? null,
-        created_at: new Date().toISOString(),
-      };
-      setNotes((prev) => [localNote, ...prev]);
+      });
+      setNotes((prev) => [saved, ...prev]);
+    } catch {
+      setErrorMsg("Could not save note.");
     }
   }
 
   async function handleDeleteNote(noteId: string) {
     setNotes((prev) => prev.filter((n) => n.note_id !== noteId));
-    if (backendOnline && workspace && !noteId.startsWith("local_")) {
+    if (workspace && backendOnline) {
       await deleteLiveNote(workspace.workspace_id, noteId);
     }
   }
 
-  const selectedClaim = useMemo(() => {
-    if (!activeRun) return null;
-    return (
-      activeRun.claims.find((c) => c.claim.claim_id === selectedClaimId) ??
-      activeRun.claims[0] ??
-      null
-    );
-  }, [activeRun, selectedClaimId]);
-
-  const activePackMeta = useMemo(
-    () => DEMO_PACK_CATALOG.find((p) => p.pack_id === selectedPackId),
-    [selectedPackId]
+  const tabIndex = useMemo(
+    () => STUDY_TABS.findIndex((t) => t.id === activeTab),
+    [activeTab]
   );
 
-  const summaryFooter = useMemo(() => {
-    if (!activeRun || activeRun.claims.length === 0) return "";
-    const counts: Record<VerdictLabel, number> = {
-      SUPPORTED: 0,
-      DISPUTED: 0,
-      SCOPE_DRIFT: 0,
-      CONTRADICTED: 0,
-      UNSUPPORTED: 0,
-    };
-    for (const c of activeRun.claims) {
-      counts[c.verdict] += 1;
-    }
-    const order: VerdictLabel[] = [
-      "SUPPORTED",
-      "DISPUTED",
-      "SCOPE_DRIFT",
-      "CONTRADICTED",
-      "UNSUPPORTED",
-    ];
-    const parts = order
-      .filter((k) => counts[k] > 0)
-      .map((k) => `${counts[k]} ${VERDICT_META[k].shortLabel}`);
-    return `${parts.join(" · ")} — Click any badge to inspect proof.`;
-  }, [activeRun]);
+  // Auth Gate
+  if (backendOnline && authChecked && !currentUser) {
+    return <AuthScreen onAuthenticated={handleAuthenticated} />;
+  }
 
-  const referencedDocIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (!selectedClaim) return ids;
-    for (const s of selectedClaim.supporting_spans) ids.add(s.doc_id);
-    for (const c of selectedClaim.contradicting_spans) ids.add(c.doc_id);
-    return ids;
-  }, [selectedClaim]);
+  const displayedRun =
+    activeTab === "ask" ? qaRun : activeTab === "reviewer" ? reviewerRun : null;
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-light-surface text-light-on-surface">
-      {/* FROSTED TOP BAR */}
-      <header className="sticky top-0 z-30 h-14 shrink-0 bg-light-surface-panel/80 backdrop-blur-md border-b border-light-outline px-gutter-xl flex items-center justify-between gap-gutter-md">
-        <div className="flex items-center gap-gutter-md min-w-0">
-          <button
-            type="button"
-            onClick={() => setView("workspace")}
-            className="flex items-center gap-gutter-sm text-light-on-surface shrink-0"
-          >
-            <span
-              className="w-8 h-8 rounded bg-ios-blue text-light-surface-panel flex items-center justify-center shrink-0"
-              aria-hidden="true"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2ZM10.6 16.2L7.2 12.8L8.6 11.4L10.6 13.4L15.4 8.6L16.8 10L10.6 16.2Z" />
-              </svg>
-            </span>
-            <span className="font-title text-title-md text-light-on-surface">
-              VERITY
-            </span>
-          </button>
-          <span className="h-4 w-px bg-light-outline-strong shrink-0" aria-hidden="true" />
-          <span className="font-body text-body-sm text-light-on-surface-muted truncate">
-            {activePackMeta?.name ?? workspace?.name ?? "Study Workspace"}
+    <div className="h-screen flex flex-col overflow-hidden bg-canvas text-ink">
+      {/* EDITORIAL TOP NAVIGATION BAR */}
+      <header className="sticky top-0 z-30 h-14 shrink-0 bg-canvas/95 backdrop-blur-sm border-b border-border px-gutter-xl flex items-center justify-between gap-gutter-md">
+        {/* Left: Editorial verity wordmark + active class */}
+        <div className="flex items-center gap-3.5 min-w-0">
+          <VerityWordmark size="md" />
+          <span className="h-4 w-px bg-border shrink-0" aria-hidden="true" />
+          <span className="font-body text-body-sm text-ink-secondary truncate">
+            {workspace?.name ?? "Study Workspace"}
           </span>
         </div>
 
-        {/* Center: Sleek iOS Segmented Control (Ask Sources | Study Reviewer | Check Draft) */}
+        {/* Center: Clean Editorial 5-Tab Segmented Control */}
         <div
           role="tablist"
-          aria-label="Study workspace mode"
-          className="inline-flex items-center p-1 rounded-full bg-light-surface-subtle shrink-0"
+          aria-label="Study tools"
+          className="relative grid grid-cols-5 p-1 rounded-full bg-surface border border-border shrink-0"
         >
-          {(
-            [
-              { id: "qa", label: "Ask Sources" },
-              { id: "reviewer", label: "Study Reviewer" },
-              { id: "draft_audit", label: "Check Draft" },
-            ] as { id: RunMode; label: string }[]
-          ).map((tab) => {
-            const active = view === "workspace" && mode === tab.id;
+          <span
+            aria-hidden="true"
+            style={{ transform: `translateX(${tabIndex * 100}%)` }}
+            className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(20%-1.6px)] rounded-full bg-card border border-border shadow-editorial transition-transform duration-300 ease-spring"
+          />
+          {STUDY_TABS.map((tab) => {
+            const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 role="tab"
                 aria-selected={active}
                 type="button"
-                onClick={() => handleModeSwitch(tab.id)}
-                className={`inline-flex items-center gap-gutter-xs px-gutter-md py-1 rounded-full font-label text-label-md transition-colors duration-state-change ${
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md whitespace-nowrap transition-colors duration-state-change ${
                   active
-                    ? "bg-light-surface-panel text-light-on-surface shadow-sm"
-                    : "text-light-on-surface-muted hover:text-light-on-surface"
+                    ? "text-ink"
+                    : "text-ink-secondary hover:text-ink"
                 }`}
               >
+                <TabIcon id={tab.id} active={active} />
                 <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Right: Demo Packs Dropdown + Benchmarks */}
-        <div className="flex items-center gap-gutter-sm shrink-0 relative">
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setDemoMenuOpen((o) => !o)}
-              className="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full text-light-on-surface-muted hover:text-light-on-surface hover:bg-light-surface transition-colors duration-state-change"
-            >
-              <span className="font-label text-label-md">Demo Packs</span>
-              <svg className="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path
-                  d="M4 6L8 10L12 6"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-
-            {demoMenuOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-light-surface-panel rounded-lg border border-light-outline shadow-[0_8px_28px_rgba(0,0,0,0.10)] p-1.5 z-40">
-                {DEMO_PACK_CATALOG.map((pack) => {
-                  const isCurrent = pack.pack_id === selectedPackId;
-                  return (
-                    <button
-                      key={pack.pack_id}
-                      type="button"
-                      onClick={() => {
-                        setView("workspace");
-                        selectPack(pack.pack_id, backendOnline, mode);
-                      }}
-                      className={`w-full text-left rounded-md px-gutter-md py-gutter-sm transition-colors duration-state-change ${
-                        isCurrent
-                          ? "bg-ios-blue-tint text-ios-blue-text"
-                          : "hover:bg-light-surface text-light-on-surface"
-                      }`}
-                    >
-                      <div className="font-label text-label-md">{pack.name}</div>
-                      <div className="font-body text-[11px] text-light-on-surface-muted mt-0.5 line-clamp-2">
-                        {pack.description}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setView((v) => (v === "benchmarks" ? "workspace" : "benchmarks"))}
-            className={`inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border transition-colors duration-state-change ${
-              view === "benchmarks"
-                ? "bg-ios-blue-tint border-ios-blue/30 text-ios-blue-text"
-                : "bg-light-surface border-light-outline text-light-on-surface hover:bg-light-surface-subtle"
-            }`}
-          >
-            <svg
-              className="w-3.5 h-3.5 text-ios-blue"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z" />
-            </svg>
-            <span className="font-label text-label-md">Benchmarks</span>
-          </button>
+        {/* Right: User Profile + Sign Out */}
+        <div className="flex items-center gap-2 shrink-0">
+          {currentUser && (
+            <div className="flex items-center gap-2">
+              <span
+                className="w-7 h-7 rounded-full bg-sage-soft border border-sage/20 text-sage font-label text-label-md flex items-center justify-center uppercase shrink-0"
+                title={currentUser.email}
+              >
+                {currentUser.name.charAt(0)}
+              </span>
+              <span className="hidden xl:inline font-label text-label-md text-ink max-w-[96px] truncate">
+                {currentUser.name.split(" ")[0]}
+              </span>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="px-2.5 py-1 rounded-full text-ink-secondary hover:text-status-error hover:bg-status-error-bg font-label text-label-md transition-colors duration-state-change"
+              >
+                Sign Out
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
-      {/* BODY */}
-      {view === "benchmarks" ? (
-        <main className="flex-1 p-gutter-xl overflow-y-auto">
-          <EvalScorecard report={evalReport} />
-        </main>
-      ) : (
-        <main className="flex-1 flex flex-col lg:flex-row min-h-0 p-gutter-lg gap-gutter-lg overflow-hidden">
-          {/* 1. LEFT SIDEBAR (230px, Sources + Second Brain Notes) */}
-          <aside className="w-full lg:w-[230px] shrink-0 flex flex-col justify-between gap-gutter-md overflow-y-auto">
-            <div className="flex flex-col gap-gutter-md">
-              {/* MY SOURCES */}
-              <div className="flex flex-col gap-gutter-sm">
-                <div className="flex items-center justify-between px-gutter-xs">
-                  <h2 className="font-label text-label-md text-light-on-surface-muted uppercase tracking-wider">
-                    MY SOURCES ({documents.length})
+      {/* 3-COLUMN EDITORIAL WORKSPACE */}
+      <main className="flex-1 flex flex-col lg:flex-row min-h-0 p-gutter-lg gap-gutter-lg overflow-hidden">
+        {/* 1. LEFT SIDEBAR (Soft Linen Surface) */}
+        <aside className="w-full lg:w-[252px] shrink-0 bg-surface rounded-lg border border-border p-4 flex flex-col justify-between gap-gutter-lg overflow-y-auto">
+          <div className="flex flex-col gap-6">
+            {/* MY CLASSES */}
+            {backendOnline && (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="font-label text-[11px] font-medium text-ink-muted uppercase tracking-[0.08em]">
+                    Classes · {workspaces.length}
                   </h2>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".md,.txt,.pdf"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
                   <button
                     type="button"
-                    onClick={() => {
-                      if (backendOnline) {
-                        fileInputRef.current?.click();
-                      } else {
-                        setErrorMsg(
-                          "Viewing Static Interactive Replay. Start FastAPI on localhost:8000 to upload custom MD/TXT/PDF files."
-                        );
-                      }
-                    }}
-                    className="inline-flex items-center gap-gutter-xs text-ios-blue-text hover:opacity-80 transition-opacity duration-state-change"
+                    onClick={() => setCreatingNotebook((v) => !v)}
+                    className="font-label text-label-md text-sage hover:underline"
                   >
-                    <svg
-                      className="w-4 h-4 text-ios-blue"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" />
-                    </svg>
-                    <span className="font-label text-label-md">Add File</span>
+                    {creatingNotebook ? "Cancel" : "+ New"}
                   </button>
                 </div>
 
-                <div className="bg-light-surface-panel rounded-lg border border-light-outline shadow-[0_2px_12px_rgba(0,0,0,0.04)] divide-y divide-light-outline overflow-hidden">
-                  {documents.map((doc, idx) => {
-                    const isReferenced = referencedDocIds.has(doc.doc_id);
-                    const isForced = forcedDocId === doc.doc_id;
-                    const iconTone = DOC_ICON_TONES[idx % DOC_ICON_TONES.length];
+                {creatingNotebook && (
+                  <form
+                    onSubmit={handleCreateNotebook}
+                    className="bg-card rounded-md border border-border p-2 flex gap-1.5 animate-pop-in"
+                  >
+                    <input
+                      type="text"
+                      autoFocus
+                      value={newNotebookName}
+                      onChange={(e) => setNewNotebookName(e.target.value)}
+                      placeholder="e.g. BIO 201..."
+                      className="flex-1 min-w-0 bg-surface rounded-sm px-2.5 py-1.5 font-body text-body-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-1 focus:ring-sage"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1 rounded-sm bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md shrink-0 transition-colors"
+                    >
+                      Add
+                    </button>
+                  </form>
+                )}
+
+                <div className="bg-card rounded-md border border-border divide-y divide-border overflow-hidden">
+                  {workspaces.map((ws) => {
+                    const active = workspace?.workspace_id === ws.workspace_id;
                     return (
-                      <button
-                        key={doc.doc_id}
-                        type="button"
-                        onClick={() => setForcedDocId(doc.doc_id)}
-                        className={`w-full text-left px-gutter-md py-gutter-md transition-colors duration-state-change flex items-start gap-gutter-sm ${
-                          isForced || isReferenced
-                            ? "bg-ios-indigo-tint/40 hover:bg-ios-indigo-tint/60"
-                            : "hover:bg-light-surface"
+                      <div
+                        key={ws.workspace_id}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 transition-colors duration-state-change ${
+                          active ? "bg-sage-soft" : "hover:bg-surface/70"
                         }`}
                       >
-                        <span
-                          className={`w-7 h-7 rounded-sm flex items-center justify-center shrink-0 mt-0.5 ${iconTone}`}
-                          aria-hidden="true"
+                        <button
+                          type="button"
+                          onClick={() => openLiveWorkspace(ws)}
+                          className="flex-1 min-w-0 text-left flex items-center gap-2"
                         >
-                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z" />
-                          </svg>
-                        </span>
-                        <span className="min-w-0 flex-1 flex flex-col">
-                          <span className="font-label text-label-md text-light-on-surface leading-snug">
-                            {doc.title}
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              active ? "bg-sage" : "bg-border-strong"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={`truncate font-label text-[13px] ${
+                              active ? "text-ink font-medium" : "text-ink-secondary"
+                            }`}
+                          >
+                            {ws.name}
                           </span>
-                          <span className="font-mono text-[11px] text-light-on-surface-muted tabular-nums">
-                            {formatCharCount(doc.canonical_text.length)}
-                          </span>
-                        </span>
-                      </button>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteNotebook(ws.workspace_id)}
+                          aria-label={`Delete ${ws.name}`}
+                          className="text-[11px] text-ink-muted hover:text-status-error px-1 transition-colors"
+                        >
+                          ✕
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
               </div>
+            )}
 
-              {/* SECOND BRAIN PINNED NOTES */}
-              <div className="flex flex-col gap-gutter-sm">
-                <div className="flex items-center justify-between px-gutter-xs">
-                  <h2 className="font-label text-label-md text-light-on-surface-muted uppercase tracking-wider">
-                    PINNED NOTES ({notes.length})
-                  </h2>
-                </div>
-                <div className="bg-light-surface-panel rounded-lg border border-light-outline shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-gutter-md">
-                  {notes.length === 0 ? (
-                    <p className="font-body text-[12px] text-light-on-surface-muted text-pretty">
-                      Click <strong>+ Pin Note</strong> on any verified claim to save study takeaways here.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-light-outline -my-gutter-xs">
-                      {notes.map((n) => (
-                        <div key={n.note_id} className="py-gutter-sm space-y-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="font-label text-[11px] text-ios-blue-text truncate">
-                              {n.title}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteNote(n.note_id)}
-                              className="text-[11px] text-light-on-surface-muted hover:text-ios-red-text"
-                              aria-label="Remove note"
-                            >
-                              ✕
-                            </button>
-                          </div>
-                          <p className="font-body text-[12px] text-light-on-surface line-clamp-2">
-                            {n.content}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="px-gutter-xs flex items-center gap-1.5 font-mono text-[11px] text-light-on-surface-muted">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  backendOnline ? "bg-ios-green" : "bg-ios-blue"
-                }`}
-              />
-              <span>
-                {backendOnline ? "Live Local Engine" : "Interactive Replay"}
-              </span>
-            </div>
-          </aside>
-
-          {/* 2. CENTER PANE (45% width, floating white card) */}
-          <section
-            aria-label="Study Verification Pane"
-            className="w-full lg:w-[45%] shrink-0 bg-light-surface-panel rounded-lg border border-light-outline shadow-[0_2px_12px_rgba(0,0,0,0.04)] flex flex-col min-w-0 overflow-hidden"
-          >
-            <div className="flex-1 overflow-y-auto p-gutter-xl flex flex-col gap-gutter-lg">
-              {mode === "qa" && (
-                <div className="flex justify-end">
-                  <div className="max-w-[88%] bg-light-surface rounded-lg px-gutter-lg py-gutter-md">
-                    <p className="font-body text-body-md text-light-on-surface text-pretty">
-                      {questionText}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {mode === "draft_audit" && (
-                <div className="flex justify-end">
-                  <div className="max-w-[92%] bg-light-surface rounded-lg px-gutter-lg py-gutter-md">
-                    <div className="font-label text-[11px] uppercase tracking-wider text-light-on-surface-muted mb-1">
-                      Checked AI Draft
-                    </div>
-                    <p className="font-body text-body-sm text-light-on-surface-muted text-pretty line-clamp-3">
-                      {draftText}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {activeRun?.abstention_triggered && (
-                <div className="rounded-md bg-ios-orange-tint/80 border border-ios-orange/30 px-gutter-md py-gutter-sm font-body text-body-sm text-ios-orange-text">
-                  <strong>Study Caution (Abstention Triggered):</strong> Over 50% of
-                  claims here are contradicted or unsupported by your sources.
-                </div>
-              )}
-
-              {errorMsg && (
-                <div className="rounded-md bg-ios-red-tint border border-ios-red/30 px-gutter-md py-gutter-sm font-body text-body-sm text-ios-red-text">
-                  {errorMsg}
-                </div>
-              )}
-
-              <article className="flex flex-col gap-gutter-md">
-                <div className="flex items-center justify-between gap-gutter-sm">
-                  <div className="flex items-center gap-gutter-sm">
-                    <span
-                      className="w-6 h-6 rounded-full bg-ios-blue-tint text-ios-blue flex items-center justify-center shrink-0"
-                      aria-hidden="true"
+            {/* NOTES & PDFs */}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="font-label text-[11px] font-medium text-ink-muted uppercase tracking-[0.08em]">
+                  Sources · {documents.length}
+                </h2>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={ACCEPTED_FILE_TYPES}
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+                {backendOnline && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUrlModalOpen((v) => !v);
+                        setPasteModalOpen(false);
+                      }}
+                      className="font-label text-label-md text-sage hover:underline"
                     >
-                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2ZM10.6 16.2L7.2 12.8L8.6 11.4L10.6 13.4L15.4 8.6L16.8 10L10.6 16.2Z" />
-                      </svg>
-                    </span>
-                    <span className="font-title text-title-sm text-light-on-surface">
-                      {mode === "qa"
-                        ? "VERITY Answer"
-                        : mode === "reviewer"
-                        ? "Verified Study Reviewer"
-                        : "Draft Fact-Check"}
-                    </span>
+                      + Link
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPasteModalOpen((v) => !v);
+                        setUrlModalOpen(false);
+                      }}
+                      className="font-label text-label-md text-sage hover:underline"
+                    >
+                      + Paste
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="font-label text-label-md text-sage hover:underline"
+                    >
+                      + File
+                    </button>
                   </div>
-                  {activeRun && (
-                    <span className="font-mono text-[11px] text-light-on-surface-muted tabular-nums">
-                      {activeRun.summary_metrics.latency_ms} ms
-                    </span>
-                  )}
-                </div>
-
-                {loading || running ? (
-                  <div className="py-10 text-center font-body text-body-sm text-light-on-surface-muted">
-                    Verifying every claim against your sources...
-                  </div>
-                ) : activeRun && activeRun.claims.length > 0 ? (
-                  <div className="flex flex-col gap-gutter-md text-light-on-surface">
-                    {activeRun.claims.map((cv) => {
-                      const isSelected =
-                        selectedClaim?.claim.claim_id === cv.claim.claim_id;
-                      const meta = VERDICT_META[cv.verdict];
-                      return (
-                        <div
-                          key={cv.claim.claim_id}
-                          onClick={() => {
-                            setForcedDocId(null);
-                            setSelectedClaimId(cv.claim.claim_id);
-                          }}
-                          className={`cursor-pointer font-body text-body-md leading-relaxed text-pretty rounded px-gutter-md py-gutter-sm -mx-gutter-md transition-colors duration-state-change ${
-                            isSelected
-                              ? meta.sentenceHighlightClass
-                              : "hover:bg-light-surface/70"
-                          }`}
-                        >
-                          <span>{cv.claim.text}</span>{" "}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setForcedDocId(null);
-                              setSelectedClaimId(cv.claim.claim_id);
-                            }}
-                            className="inline-flex align-middle ml-1 hover:opacity-85 transition-opacity duration-state-change"
-                          >
-                            <VerdictBadge verdict={cv.verdict} active={isSelected} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="font-body text-body-sm text-light-on-surface-muted">
-                    No verifiable claims extracted yet.
-                  </p>
                 )}
+              </div>
 
-                {summaryFooter && (
-                  <p className="font-body text-body-sm text-light-on-surface-muted pt-gutter-sm border-t border-light-outline">
-                    {summaryFooter}
-                  </p>
-                )}
-              </article>
-            </div>
-
-            {/* Bottom Floating iOS Input Bar */}
-            <div className="p-gutter-lg border-t border-light-outline bg-light-surface-panel shrink-0">
-              {mode === "draft_audit" ? (
-                <div className="flex items-end gap-gutter-sm bg-light-surface border border-light-outline rounded-lg pl-gutter-md pr-2 py-2 focus-within:border-ios-blue transition-colors duration-state-change">
-                  <textarea
-                    rows={2}
-                    value={draftText}
-                    onChange={(e) => setDraftText(e.target.value)}
-                    readOnly={!backendOnline}
-                    placeholder="Paste a ChatGPT or NotebookLM summary to verify..."
-                    aria-label="Draft text to audit"
-                    className="flex-1 bg-transparent border-0 p-0 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-muted focus:ring-0 focus:outline-none resize-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={!backendOnline || running}
-                    onClick={handleRunSubmit}
-                    className="px-gutter-md py-1.5 rounded-full bg-ios-blue text-light-surface-panel font-label text-label-md shrink-0 hover:opacity-90 disabled:opacity-40 transition-opacity duration-state-change"
-                  >
-                    Check
-                  </button>
+              {ingestingStatus && (
+                <div className="rounded-md bg-sage-soft border border-sage/25 px-3 py-2 flex items-center gap-2 font-body text-[12px] text-sage animate-pop-in">
+                  <span className="w-2 h-2 rounded-full bg-sage animate-pulse shrink-0" />
+                  <span className="truncate">{ingestingStatus}</span>
                 </div>
-              ) : (
+              )}
+
+              {urlModalOpen && (
                 <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleRunSubmit();
-                  }}
-                  className="flex items-center gap-gutter-sm bg-light-surface border border-light-outline rounded-full pl-gutter-lg pr-1.5 py-1.5 focus-within:border-ios-blue transition-colors duration-state-change"
+                  onSubmit={handleUrlSubmit}
+                  className="bg-card rounded-md border border-border p-3 space-y-2 animate-pop-in"
+                >
+                  <input
+                    type="url"
+                    required
+                    value={urlInput}
+                    onChange={(e) => setUrlInput(e.target.value)}
+                    placeholder="YouTube video or article URL..."
+                    className="w-full bg-surface border border-border rounded-sm px-2.5 py-1.5 font-body text-body-sm text-ink placeholder:text-ink-muted focus:border-sage focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={urlTitle}
+                    onChange={(e) => setUrlTitle(e.target.value)}
+                    placeholder="Optional custom title"
+                    className="w-full bg-surface border border-border rounded-sm px-2.5 py-1.5 font-body text-body-sm text-ink placeholder:text-ink-muted focus:border-sage focus:outline-none"
+                  />
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setUrlModalOpen(false)}
+                      className="px-2.5 py-1 rounded-full font-label text-label-md text-ink-secondary hover:text-ink"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={ingestingStatus !== null}
+                      className="px-3.5 py-1 rounded-full bg-cta text-on-cta hover:bg-cta-hover disabled:opacity-40 font-label text-label-md transition-colors"
+                    >
+                      Import
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {pasteModalOpen && (
+                <form
+                  onSubmit={handlePasteSourceSubmit}
+                  className="bg-card rounded-md border border-border p-3 space-y-2 animate-pop-in"
                 >
                   <input
                     type="text"
-                    value={mode === "qa" ? questionText : reviewerTopic}
-                    onChange={(e) =>
-                      mode === "qa"
-                        ? setQuestionText(e.target.value)
-                        : setReviewerTopic(e.target.value)
-                    }
-                    readOnly={!backendOnline}
-                    placeholder={
-                      mode === "qa"
-                        ? "Ask about your sources..."
-                        : "Optional topic to focus your study reviewer (or leave blank for all)..."
-                    }
-                    className="flex-1 bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-muted focus:ring-0 focus:outline-none"
+                    value={pasteTitle}
+                    onChange={(e) => setPasteTitle(e.target.value)}
+                    placeholder="Title (e.g. Week 4 Lecture)"
+                    className="w-full bg-surface border border-border rounded-sm px-2.5 py-1.5 font-body text-body-sm text-ink placeholder:text-ink-muted focus:border-sage focus:outline-none"
                   />
-                  <button
-                    type="submit"
-                    disabled={!backendOnline || running}
-                    aria-label={mode === "qa" ? "Send question" : "Generate reviewer"}
-                    className="w-8 h-8 rounded-full bg-ios-blue text-light-surface-panel flex items-center justify-center shrink-0 hover:opacity-90 disabled:opacity-40 transition-opacity duration-state-change"
-                  >
-                    <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <path
-                        d="M8 13V3M8 3L3.5 7.5M8 3L12.5 7.5"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </button>
+                  <textarea
+                    rows={4}
+                    value={pasteContent}
+                    onChange={(e) => setPasteContent(e.target.value)}
+                    placeholder="Paste lecture notes, textbook excerpt, or study guide..."
+                    className="w-full bg-surface border border-border rounded-sm p-2.5 font-body text-body-sm text-ink placeholder:text-ink-muted focus:border-sage focus:outline-none resize-none"
+                  />
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPasteModalOpen(false)}
+                      className="px-2.5 py-1 rounded-full font-label text-label-md text-ink-secondary hover:text-ink"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-3.5 py-1 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md transition-colors"
+                    >
+                      Add
+                    </button>
+                  </div>
                 </form>
               )}
-            </div>
-          </section>
 
-          {/* 3. RIGHT PANE — PROOF & SOURCE READER */}
-          <EvidenceInspector
-            claimVerdict={selectedClaim}
-            documents={documents}
-            forcedDocId={forcedDocId}
-            onSelectDoc={setForcedDocId}
-            onPinClaim={handlePinClaim}
-          />
-        </main>
-      )}
+              <div className="bg-card rounded-md border border-border divide-y divide-border overflow-hidden">
+                {documents.length === 0 ? (
+                  <div className="p-3.5 font-body text-[12px] text-ink-secondary leading-relaxed">
+                    Add <strong className="text-ink font-medium">PDF, PPTX, DOCX</strong>, audio/video recordings, whiteboard photos, or a{" "}
+                    <strong className="text-ink font-medium">YouTube</strong> link.
+                  </div>
+                ) : (
+                  documents.map((doc) => {
+                    const isFocused = forcedDocId === doc.doc_id;
+                    const badge = SOURCE_TYPE_BADGE[doc.source_type] ?? doc.source_type.toUpperCase();
+                    const isMedia =
+                      doc.source_type === "video" ||
+                      doc.source_type === "audio" ||
+                      doc.source_type === "youtube";
+                    return (
+                      <div
+                        key={doc.doc_id}
+                        className={`px-3 py-2.5 transition-colors duration-state-change flex items-start gap-2.5 ${
+                          isFocused ? "bg-sage-soft" : "hover:bg-surface/70"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveSpan(null);
+                            setForcedDocId(doc.doc_id);
+                          }}
+                          className="flex-1 min-w-0 text-left flex items-start gap-2.5"
+                        >
+                          <span
+                            className={`px-1.5 h-6 min-w-[34px] rounded-sm border font-mono text-[9.5px] font-semibold tracking-tight flex items-center justify-center shrink-0 mt-0.5 ${
+                              isMedia
+                                ? "bg-terracotta-soft border-terracotta/25 text-terracotta"
+                                : "bg-surface border-border text-sage"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {badge}
+                          </span>
+                          <span className="min-w-0 flex-1 flex flex-col">
+                            <span className="font-label text-[12.5px] text-ink leading-snug break-words">
+                              {doc.title}
+                            </span>
+                            <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                              {formatDocMeta(doc.canonical_text.length, doc.source_type)}
+                            </span>
+                          </span>
+                        </button>
+                        {backendOnline && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteDocument(doc.doc_id)}
+                            aria-label={`Remove ${doc.title}`}
+                            className="text-[11px] text-ink-muted hover:text-status-error pt-1 transition-colors"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* SAVED NOTES */}
+            <div className="flex flex-col gap-2">
+              <h2 className="px-1 font-label text-[11px] font-medium text-ink-muted uppercase tracking-[0.08em]">
+                Saved Notes · {notes.length}
+              </h2>
+              <div className="bg-card rounded-md border border-border p-3.5">
+                {notes.length === 0 ? (
+                  <p className="font-body text-[12px] text-ink-muted leading-relaxed">
+                    Pin passages or exam takeaways from your Source Reader here.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-border -my-1.5">
+                    {notes.map((n) => (
+                      <div key={n.note_id} className="py-2 space-y-1 animate-fade-up">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-label text-[11px] text-terracotta truncate">
+                            {n.title}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteNote(n.note_id)}
+                            className="text-[11px] text-ink-muted hover:text-status-error"
+                            aria-label="Remove note"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        <p className="font-body text-[12px] text-ink-secondary line-clamp-2">
+                          {n.content}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* 2 & 3. CENTER + RIGHT PANES */}
+        {activeTab === "writing" ? (
+          <WritingStudioView backendOnline={backendOnline} />
+        ) : (
+          <>
+            {/* 2. CENTER PANE (45% — Pure White Editorial Card) */}
+            <section
+              aria-label="Active Study Tool"
+              className="w-full lg:w-[45%] shrink-0 bg-card rounded-lg border border-border shadow-editorial flex flex-col min-w-0 overflow-hidden"
+            >
+              <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-gutter-lg">
+                {errorMsg && (
+                  <div className="rounded-md bg-status-error-bg border border-status-error/25 px-3.5 py-2.5 font-body text-body-sm text-status-error animate-pop-in">
+                    {errorMsg}
+                  </div>
+                )}
+
+                {loading ? (
+                  <div className="py-8 space-y-4">
+                    <div className="h-4 w-3/4 rounded-full verity-shimmer" />
+                    <div className="h-4 w-full rounded-full verity-shimmer" />
+                    <div className="h-4 w-5/6 rounded-full verity-shimmer" />
+                  </div>
+                ) : documents.length === 0 ? (
+                  <div className="my-auto flex flex-col items-center text-center px-6 py-12 space-y-5 animate-fade-up">
+                    <span className="px-3 py-1 rounded-full bg-sage-soft text-sage font-label text-[11px] tracking-[0.06em] uppercase">
+                      Editorial Study Workspace
+                    </span>
+                    <div className="space-y-2 max-w-sm">
+                      <h2 className="font-editorial text-[32px] leading-[1.12] text-ink">
+                        Study from your <em className="italic">actual</em> readings.
+                      </h2>
+                      <p className="font-body text-body-sm text-ink-secondary text-pretty leading-relaxed">
+                        Upload PowerPoint slides, PDFs, Word docs, lecture audio/video, whiteboard photos, or YouTube links — VERITY transcribes everything and grounds every answer, quiz, and flashcard in your exact sources.
+                      </p>
+                    </div>
+                    {backendOnline && (
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="px-5 py-2 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md active:scale-[0.98] transition-all"
+                        >
+                          Upload File / Media
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUrlModalOpen(true);
+                            setPasteModalOpen(false);
+                          }}
+                          className="px-5 py-2 rounded-full bg-surface border border-border text-ink hover:border-border-strong font-label text-label-md active:scale-[0.98] transition-all"
+                        >
+                          YouTube / Link
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPasteModalOpen(true);
+                            setUrlModalOpen(false);
+                          }}
+                          className="px-5 py-2 rounded-full bg-surface border border-border text-ink hover:border-border-strong font-label text-label-md active:scale-[0.98] transition-all"
+                        >
+                          Paste Notes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleLoadSampleClass}
+                          className="w-full pt-2 font-label text-label-md text-sage hover:underline"
+                        >
+                          Or try a sample class (BIO 201 · Sleep &amp; Memory) →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : activeTab === "quiz" ? (
+                  <PracticeQuizPane
+                    quiz={activeQuiz}
+                    generating={busyTab === "quiz"}
+                    hasSources={documents.length > 0}
+                    onGenerate={handleGenerateQuiz}
+                    onJumpToSource={(span) => {
+                      setSelectedClaim(null);
+                      setForcedDocId(null);
+                      setActiveSpan(span);
+                    }}
+                  />
+                ) : activeTab === "flashcards" ? (
+                  <FlashcardsPane
+                    workspaceName={workspace?.name ?? "Study Deck"}
+                    cards={flashcards}
+                    generating={busyTab === "flashcards"}
+                    hasSources={documents.length > 0}
+                    onGenerate={handleGenerateFlashcards}
+                    onToggleMastered={handleToggleFlashcard}
+                    onDeleteCard={handleDeleteFlashcard}
+                    onJumpToSource={(span) => {
+                      setSelectedClaim(null);
+                      setForcedDocId(null);
+                      setActiveSpan(span);
+                    }}
+                  />
+                ) : (
+                  /* ASK NOTES or STUDY SHEET */
+                  <>
+                    {busyTab === activeTab ? (
+                      <div className="py-6 space-y-3.5 animate-fade-up">
+                        <div className="flex items-center gap-2 text-body-sm text-sage">
+                          <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
+                          <span>
+                            {activeTab === "ask"
+                              ? "Reading your sources and checking citations..."
+                              : "Composing your verified study sheet..."}
+                          </span>
+                        </div>
+                        <div className="h-4 w-11/12 rounded-full verity-shimmer" />
+                        <div className="h-4 w-4/5 rounded-full verity-shimmer" />
+                        <div className="h-4 w-9/12 rounded-full verity-shimmer" />
+                      </div>
+                    ) : !displayedRun ? (
+                      <div className="my-auto flex flex-col items-center text-center px-6 py-10 space-y-4 animate-fade-up">
+                        <span className="px-3 py-1 rounded-full bg-sage-soft text-sage font-label text-[11px] uppercase tracking-[0.06em]">
+                          {activeTab === "ask" ? "Ask Notes" : "Study Sheet"}
+                        </span>
+                        <div className="space-y-1.5 max-w-sm">
+                          <h2 className="font-editorial text-[30px] leading-tight text-ink">
+                            {activeTab === "ask" ? (
+                              <>
+                                Ask <em className="italic">anything</em> in your readings.
+                              </>
+                            ) : (
+                              <>
+                                Your exam <em className="italic">study sheet</em>.
+                              </>
+                            )}
+                          </h2>
+                          <p className="font-body text-body-sm text-ink-secondary">
+                            {activeTab === "ask"
+                              ? "Every sentence links back to the exact line in your uploaded PDFs and flags when two readings disagree."
+                              : "Generate a calm, structured summary of key concepts across all uploaded readings in one click."}
+                          </p>
+                        </div>
+                        {activeTab === "reviewer" && backendOnline && (
+                          <button
+                            type="button"
+                            onClick={() => handleGenerateReviewer()}
+                            className="px-5 py-2 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md active:scale-[0.98] transition-all"
+                          >
+                            Generate Study Sheet
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <>
+                        {/* Editorial Question Callout */}
+                        {activeTab === "ask" && (
+                          <div className="flex justify-end animate-fade-up">
+                            <div className="max-w-[86%] bg-surface border border-border rounded-lg px-4 py-2.5">
+                              <p className="font-body text-body-md text-ink text-pretty">
+                                {displayedRun.input_text}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+
+                        <article className="flex flex-col gap-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+                            <span className="font-title text-title-sm text-ink">
+                              {activeTab === "ask" ? "Grounded Answer" : "Exam Study Sheet"}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {activeTab === "reviewer" && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      exportStudySheetMarkdown(
+                                        workspace?.name ?? "Study Sheet",
+                                        displayedRun
+                                      )
+                                    }
+                                    className="px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[11.5px] text-ink-secondary hover:text-ink hover:border-border-strong transition-colors"
+                                  >
+                                    Export .md
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      printStudySheetPdf(
+                                        workspace?.name ?? "Study Sheet",
+                                        displayedRun
+                                      )
+                                    }
+                                    className="px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[11.5px] text-sage hover:bg-sage-soft transition-colors"
+                                  >
+                                    Print / PDF
+                                  </button>
+                                </>
+                              )}
+                              <span className="font-label text-[11px] text-ink-muted uppercase tracking-[0.06em]">
+                                {displayedRun.claims.length} points
+                              </span>
+                            </div>
+                          </div>
+
+                          <div
+                            key={displayedRun.run_id}
+                            className="flex flex-col gap-2 text-ink"
+                          >
+                            {displayedRun.claims.map((cv, idx) => {
+                              const isSelected =
+                                selectedClaim?.claim.claim_id === cv.claim.claim_id && !activeSpan;
+                              const meta = VERDICT_META[cv.verdict];
+                              return (
+                                <div
+                                  key={cv.claim.claim_id}
+                                  style={{ animationDelay: `${idx * 40}ms` }}
+                                  onClick={() => {
+                                    setActiveSpan(null);
+                                    setForcedDocId(null);
+                                    setSelectedClaim(cv);
+                                  }}
+                                  className={`cursor-pointer font-body text-body-md leading-relaxed text-pretty rounded-md px-3.5 py-2.5 -mx-2 transition-colors duration-state-change animate-fade-up ${
+                                    isSelected
+                                      ? meta.sentenceHighlightClass
+                                      : "hover:bg-surface/80"
+                                  }`}
+                                >
+                                  <span>{cv.claim.text}</span>{" "}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveSpan(null);
+                                      setForcedDocId(null);
+                                      setSelectedClaim(cv);
+                                    }}
+                                    className="inline-flex align-middle ml-1 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+                                  >
+                                    <VerdictBadge verdict={cv.verdict} active={isSelected} />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <p className="font-body text-[12px] text-ink-muted pt-3 border-t border-border">
+                            Select any sentence to inspect the highlighted passage in your sources.
+                          </p>
+                        </article>
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Bottom Editorial Prompt Bar */}
+              {(activeTab === "ask" || activeTab === "reviewer") && documents.length > 0 && (
+                <div className="p-4 border-t border-border bg-card shrink-0">
+                  <form
+                    onSubmit={activeTab === "ask" ? handleAskSubmit : handleGenerateReviewer}
+                    className="flex items-center gap-2 bg-surface border border-border rounded-full pl-4 pr-1.5 py-1.5 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/15 transition-all"
+                  >
+                    <input
+                      type="text"
+                      value={activeTab === "ask" ? questionText : reviewerTopic}
+                      onChange={(e) =>
+                        activeTab === "ask"
+                          ? setQuestionText(e.target.value)
+                          : setReviewerTopic(e.target.value)
+                      }
+                      disabled={!backendOnline}
+                      placeholder={
+                        activeTab === "ask"
+                          ? "Ask a question about your sources..."
+                          : "Optional focus topic (or leave blank for full sheet)..."
+                      }
+                      className="flex-1 bg-transparent border-0 p-0 font-body text-body-md text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
+                    />
+                    <button
+                      type="submit"
+                      disabled={
+                        !backendOnline ||
+                        busyTab !== null ||
+                        (activeTab === "ask" && !questionText.trim())
+                      }
+                      aria-label="Submit"
+                      className="w-8 h-8 rounded-full bg-cta text-on-cta hover:bg-cta-hover flex items-center justify-center shrink-0 active:scale-[0.94] disabled:opacity-40 transition-all duration-state-change"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path
+                          d="M8 13V3M8 3L3.5 7.5M8 3L12.5 7.5"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </form>
+                </div>
+              )}
+            </section>
+
+            {/* 3. RIGHT PANE — EDITORIAL SOURCE READER */}
+            <SourceReaderPane
+              documents={documents}
+              activeSpan={activeSpan}
+              activeClaim={selectedClaim}
+              forcedDocId={forcedDocId}
+              onSelectDoc={(docId) => {
+                setActiveSpan(null);
+                setForcedDocId(docId);
+              }}
+              onSaveQuoteNote={backendOnline ? handleSaveNote : undefined}
+            />
+          </>
+        )}
+      </main>
     </div>
   );
 }
