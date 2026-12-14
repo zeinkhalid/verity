@@ -14,7 +14,7 @@ import type {
   WritingPolishResponse,
 } from "./types";
 
-const API_BASE =
+export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") || "http://localhost:8000";
 
 export const FORCED_REPLAY_MODE = process.env.NEXT_PUBLIC_REPLAY_MODE === "true";
@@ -102,22 +102,32 @@ export async function checkBackendHealth(): Promise<{
     return { online: false };
   }
   const isRemote = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(API_BASE);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), isRemote ? 25000 : 2000);
-  try {
-    const res = await fetch(`${API_BASE}/health`, { signal: controller.signal });
-    if (!res.ok) return { online: false };
-    const data = await res.json();
-    return {
-      online: true,
-      nliModel: data.nli_model,
-      llmModel: data.llm_model,
-    };
-  } catch {
-    return { online: false };
-  } finally {
-    clearTimeout(timer);
+  const timeoutMs = isRemote ? 65000 : 2500;
+  const maxAttempts = isRemote ? 2 : 1;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${API_BASE}/health`, { signal: controller.signal });
+      if (res.ok) {
+        const data = await res.json();
+        return {
+          online: true,
+          nliModel: data.nli_model,
+          llmModel: data.llm_model,
+        };
+      }
+    } catch {
+      // retry once on remote cold-start hiccup
+    } finally {
+      clearTimeout(timer);
+    }
+    if (attempt + 1 < maxAttempts) {
+      await new Promise((r) => setTimeout(r, 2000));
+    }
   }
+  return { online: false };
 }
 
 // === Authentication API ===

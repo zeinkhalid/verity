@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  API_BASE,
   FORCED_REPLAY_MODE,
   checkBackendHealth,
   createLiveNote,
@@ -547,8 +548,23 @@ export default function VerityStudyWorkspace() {
     [activeTab]
   );
 
-  // Auth Gate
-  if (backendOnline && authChecked && !currentUser) {
+  // Auth Gate (wait quietly while waking remote server on first load)
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-canvas px-6 text-center space-y-4">
+        <VerityWordmark size="lg" />
+        <div className="flex items-center gap-2 font-body text-body-sm text-ink-secondary">
+          <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
+          <span>Connecting to workspace server...</span>
+        </div>
+        <p className="font-body text-[12px] text-ink-muted max-w-xs">
+          First load on free cloud hosting can take up to 50 seconds while the server wakes up.
+        </p>
+      </div>
+    );
+  }
+
+  if (backendOnline && !currentUser) {
     return <AuthScreen onAuthenticated={handleAuthenticated} />;
   }
 
@@ -982,7 +998,7 @@ export default function VerityStudyWorkspace() {
                         Upload PowerPoint slides, PDFs, Word docs, lecture audio/video, whiteboard photos, or YouTube links — VERITY transcribes everything and grounds every answer, quiz, and flashcard in your exact sources.
                       </p>
                     </div>
-                    {backendOnline && (
+                    {backendOnline ? (
                       <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                         <button
                           type="button"
@@ -1017,6 +1033,23 @@ export default function VerityStudyWorkspace() {
                           className="w-full pt-2 font-label text-label-md text-sage hover:underline"
                         >
                           Or try a sample class (BIO 201 · Sleep &amp; Memory) →
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="rounded-md bg-status-warning-bg border border-status-warning/25 px-4 py-3 space-y-2 max-w-sm">
+                        <p className="font-label text-label-md text-status-warning">
+                          Backend server is offline or still waking up
+                        </p>
+                        <p className="font-body text-[12px] text-ink-secondary">
+                          Trying API:{" "}
+                          <code className="font-mono text-ink break-all">{API_BASE}</code>
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => window.location.reload()}
+                          className="px-4 py-1.5 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md transition-colors"
+                        >
+                          Retry Connection
                         </button>
                       </div>
                     )}
