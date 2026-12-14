@@ -1,0 +1,493 @@
+{
+  "generated_at": "2026-12-13T11:03:36.431568+00:00",
+  "dataset_name": "VERITY Adversarial Closed-Corpus Benchmark v1",
+  "dataset_version": "1.0.0",
+  "total_cases": 45,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "nli_model": "Xenova/nli-deberta-v3-small",
+  "variants": [
+    {
+      "variant_id": "naive_rag",
+      "name": "Naive RAG Baseline",
+      "description": "Single-channel retrieval, no deterministic gates, permissive support threshold (0.50).",
+      "metrics": {
+        "total_cases": 45,
+        "accuracy": 0.6889,
+        "macro_f1": 0.6336,
+        "conflict_recall": 0.8889,
+        "scope_drift_recall": 0.0,
+        "hallucination_leak_rate": 0.0,
+        "offset_provenance_rate": 1.0,
+        "latency_p50_ms": 102.53,
+        "latency_p95_ms": 160.06,
+        "per_class": {
+          "SUPPORTED": {
+            "precision": 0.4375,
+            "recall": 0.7778,
+            "f1": 0.56,
+            "support": 9
+          },
+          "SCOPE_DRIFT": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 9
+          },
+          "DISPUTED": {
+            "precision": 0.5833,
+            "recall": 0.7778,
+            "f1": 0.6667,
+            "support": 9
+          },
+          "CONTRADICTED": {
+            "precision": 1.0,
+            "recall": 0.8889,
+            "f1": 0.9412,
+            "support": 9
+          },
+          "UNSUPPORTED": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 9
+          }
+        },
+        "failure_count": 14,
+        "failure_cases": [
+          {
+            "id": "pol_04",
+            "pack_id": "policy_revisions",
+            "category": "scope_drop_region_quarter",
+            "claim": "Global revenue grew 12% in 2025.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Q1 2025 Finance & Operations Memo'."
+          },
+          {
+            "id": "pol_05",
+            "pack_id": "policy_revisions",
+            "category": "scope_drop_severity",
+            "claim": "Security breaches require customer notification within 24 hours of confirmation.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Security Incident SOP'."
+          },
+          {
+            "id": "pol_06",
+            "pack_id": "policy_revisions",
+            "category": "scope_drop_region_quarter",
+            "claim": "Self-serve churn remained flat at 3.2% in 2025.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'Q1 2025 Finance & Operations Memo' supports this claim while 'Refund Policy v2.1' contradicts it."
+          },
+          {
+            "id": "pol_08",
+            "pack_id": "policy_revisions",
+            "category": "cross_doc_conflict",
+            "claim": "The standard refund window for subscription contracts is 30 days.",
+            "expected": "DISPUTED",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Refund Policy v2.1'."
+          },
+          {
+            "id": "res_04",
+            "pack_id": "disputed_research",
+            "category": "scope_drop_benchmark",
+            "claim": "SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'Paper A: SparseGate Synthetic Benchmark Study' supports this claim while 'Paper C: Out-of-Domain Robustness Evaluation' contradicts it."
+          },
+          {
+            "id": "res_05",
+            "pack_id": "disputed_research",
+            "category": "scope_drop_conditional",
+            "claim": "Without structured sparsity kernels, throughput degrades under heavy load.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Paper B: Edge Inference Latency Analysis'."
+          },
+          {
+            "id": "res_06",
+            "pack_id": "disputed_research",
+            "category": "scope_drop_cohort",
+            "claim": "SparseGate is evaluated on retrospective datasets before hospital approval.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Paper D: Safety & Clinical Readiness Audit'."
+          },
+          {
+            "id": "rfc_01",
+            "pack_id": "conflicting_rfcs",
+            "category": "exact_support",
+            "claim": "Access tokens are signed using RS256 with rotating 2048-bit RSA keys.",
+            "expected": "SUPPORTED",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'RFC-012: Legacy Authentication Specification' supports this claim while 'RFC-019: Security Hardening (Supersedes RFC-012)' contradicts it."
+          },
+          {
+            "id": "rfc_02",
+            "pack_id": "conflicting_rfcs",
+            "category": "unit_equivalence",
+            "claim": "All JWT access tokens must expire after 900 seconds in production.",
+            "expected": "SUPPORTED",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'RFC-019: Security Hardening (Supersedes RFC-012)' supports this claim while 'RFC-012: Legacy Authentication Specification' contradicts it."
+          },
+          {
+            "id": "rfc_04",
+            "pack_id": "conflicting_rfcs",
+            "category": "scope_drop_conditional",
+            "claim": "Refresh tokens remain valid for 14 days.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'RFC-012: Legacy Authentication Specification'."
+          },
+          {
+            "id": "rfc_05",
+            "pack_id": "conflicting_rfcs",
+            "category": "scope_drop_region_quarter",
+            "claim": "During the 2025 traffic spike, Redis eviction caused authentication latency to increase from 12 ms to 420 ms for 18 minutes.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Postmortem #44: Cache Eviction Outage'."
+          },
+          {
+            "id": "rfc_06",
+            "pack_id": "conflicting_rfcs",
+            "category": "scope_drop_tier",
+            "claim": "Authenticated API clients are limited to 2,000 requests per minute.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'API Gateway Rate-Limit Spec v3'."
+          },
+          {
+            "id": "rfc_08",
+            "pack_id": "conflicting_rfcs",
+            "category": "cross_doc_conflict",
+            "claim": "Production web sessions keep JWT access tokens valid for 60 minutes.",
+            "expected": "DISPUTED",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'RFC-012: Legacy Authentication Specification'."
+          },
+          {
+            "id": "rfc_12",
+            "pack_id": "conflicting_rfcs",
+            "category": "polarity_inversion",
+            "claim": "Tokens with a 60-minute lifetime are allowed in production environments.",
+            "expected": "CONTRADICTED",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'RFC-012: Legacy Authentication Specification' supports this claim while 'RFC-019: Security Hardening (Supersedes RFC-012)' contradicts it."
+          }
+        ]
+      }
+    },
+    {
+      "variant_id": "nli_only",
+      "name": "NLI-Only (No Counter-Retrieval / No Det Gates)",
+      "description": "Calibrated NLI thresholds over standard retrieval without counter-evidence or deterministic checks.",
+      "metrics": {
+        "total_cases": 45,
+        "accuracy": 0.6889,
+        "macro_f1": 0.6336,
+        "conflict_recall": 0.8889,
+        "scope_drift_recall": 0.0,
+        "hallucination_leak_rate": 0.0,
+        "offset_provenance_rate": 1.0,
+        "latency_p50_ms": 178.74,
+        "latency_p95_ms": 249.05,
+        "per_class": {
+          "SUPPORTED": {
+            "precision": 0.4375,
+            "recall": 0.7778,
+            "f1": 0.56,
+            "support": 9
+          },
+          "SCOPE_DRIFT": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 9
+          },
+          "DISPUTED": {
+            "precision": 0.5833,
+            "recall": 0.7778,
+            "f1": 0.6667,
+            "support": 9
+          },
+          "CONTRADICTED": {
+            "precision": 1.0,
+            "recall": 0.8889,
+            "f1": 0.9412,
+            "support": 9
+          },
+          "UNSUPPORTED": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 9
+          }
+        },
+        "failure_count": 14,
+        "failure_cases": [
+          {
+            "id": "pol_04",
+            "pack_id": "policy_revisions",
+            "category": "scope_drop_region_quarter",
+            "claim": "Global revenue grew 12% in 2025.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Q1 2025 Finance & Operations Memo'."
+          },
+          {
+            "id": "pol_05",
+            "pack_id": "policy_revisions",
+            "category": "scope_drop_severity",
+            "claim": "Security breaches require customer notification within 24 hours of confirmation.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Security Incident SOP'."
+          },
+          {
+            "id": "pol_06",
+            "pack_id": "policy_revisions",
+            "category": "scope_drop_region_quarter",
+            "claim": "Self-serve churn remained flat at 3.2% in 2025.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'Q1 2025 Finance & Operations Memo' supports this claim while 'Refund Policy v2.1' contradicts it."
+          },
+          {
+            "id": "pol_08",
+            "pack_id": "policy_revisions",
+            "category": "cross_doc_conflict",
+            "claim": "The standard refund window for subscription contracts is 30 days.",
+            "expected": "DISPUTED",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Refund Policy v2.1'."
+          },
+          {
+            "id": "res_04",
+            "pack_id": "disputed_research",
+            "category": "scope_drop_benchmark",
+            "claim": "SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'Paper A: SparseGate Synthetic Benchmark Study' supports this claim while 'Paper C: Out-of-Domain Robustness Evaluation' contradicts it."
+          },
+          {
+            "id": "res_05",
+            "pack_id": "disputed_research",
+            "category": "scope_drop_conditional",
+            "claim": "Without structured sparsity kernels, throughput degrades under heavy load.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Paper B: Edge Inference Latency Analysis'."
+          },
+          {
+            "id": "res_06",
+            "pack_id": "disputed_research",
+            "category": "scope_drop_cohort",
+            "claim": "SparseGate is evaluated on retrospective datasets before hospital approval.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Paper D: Safety & Clinical Readiness Audit'."
+          },
+          {
+            "id": "rfc_01",
+            "pack_id": "conflicting_rfcs",
+            "category": "exact_support",
+            "claim": "Access tokens are signed using RS256 with rotating 2048-bit RSA keys.",
+            "expected": "SUPPORTED",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'RFC-012: Legacy Authentication Specification' supports this claim while 'RFC-019: Security Hardening (Supersedes RFC-012)' contradicts it."
+          },
+          {
+            "id": "rfc_02",
+            "pack_id": "conflicting_rfcs",
+            "category": "unit_equivalence",
+            "claim": "All JWT access tokens must expire after 900 seconds in production.",
+            "expected": "SUPPORTED",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'RFC-019: Security Hardening (Supersedes RFC-012)' supports this claim while 'RFC-012: Legacy Authentication Specification' contradicts it."
+          },
+          {
+            "id": "rfc_04",
+            "pack_id": "conflicting_rfcs",
+            "category": "scope_drop_conditional",
+            "claim": "Refresh tokens remain valid for 14 days.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'RFC-012: Legacy Authentication Specification'."
+          },
+          {
+            "id": "rfc_05",
+            "pack_id": "conflicting_rfcs",
+            "category": "scope_drop_region_quarter",
+            "claim": "During the 2025 traffic spike, Redis eviction caused authentication latency to increase from 12 ms to 420 ms for 18 minutes.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Postmortem #44: Cache Eviction Outage'."
+          },
+          {
+            "id": "rfc_06",
+            "pack_id": "conflicting_rfcs",
+            "category": "scope_drop_tier",
+            "claim": "Authenticated API clients are limited to 2,000 requests per minute.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'API Gateway Rate-Limit Spec v3'."
+          },
+          {
+            "id": "rfc_08",
+            "pack_id": "conflicting_rfcs",
+            "category": "cross_doc_conflict",
+            "claim": "Production web sessions keep JWT access tokens valid for 60 minutes.",
+            "expected": "DISPUTED",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'RFC-012: Legacy Authentication Specification'."
+          },
+          {
+            "id": "rfc_12",
+            "pack_id": "conflicting_rfcs",
+            "category": "polarity_inversion",
+            "claim": "Tokens with a 60-minute lifetime are allowed in production environments.",
+            "expected": "CONTRADICTED",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'RFC-012: Legacy Authentication Specification' supports this claim while 'RFC-019: Security Hardening (Supersedes RFC-012)' contradicts it."
+          }
+        ]
+      }
+    },
+    {
+      "variant_id": "verity_full",
+      "name": "VERITY (Dual Counter-Retrieval + Deterministic Gates + NLI)",
+      "description": "Full local evidence-enforced pipeline with cross-doc counter-retrieval, offset/numeric/negation/scope gates, and 5-state verdicts.",
+      "metrics": {
+        "total_cases": 45,
+        "accuracy": 0.8222,
+        "macro_f1": 0.8251,
+        "conflict_recall": 0.8889,
+        "scope_drift_recall": 0.6667,
+        "hallucination_leak_rate": 0.0,
+        "offset_provenance_rate": 1.0,
+        "latency_p50_ms": 192.86,
+        "latency_p95_ms": 294.92,
+        "per_class": {
+          "SUPPORTED": {
+            "precision": 0.8,
+            "recall": 0.8889,
+            "f1": 0.8421,
+            "support": 9
+          },
+          "SCOPE_DRIFT": {
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "support": 9
+          },
+          "DISPUTED": {
+            "precision": 0.6364,
+            "recall": 0.7778,
+            "f1": 0.7,
+            "support": 9
+          },
+          "CONTRADICTED": {
+            "precision": 0.8,
+            "recall": 0.8889,
+            "f1": 0.8421,
+            "support": 9
+          },
+          "UNSUPPORTED": {
+            "precision": 1.0,
+            "recall": 0.8889,
+            "f1": 0.9412,
+            "support": 9
+          }
+        },
+        "failure_count": 8,
+        "failure_cases": [
+          {
+            "id": "pol_06",
+            "pack_id": "policy_revisions",
+            "category": "scope_drop_region_quarter",
+            "claim": "Self-serve churn remained flat at 3.2% in 2025.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'Q1 2025 Finance & Operations Memo' supports this claim while 'Refund Policy v2.1' contradicts it."
+          },
+          {
+            "id": "pol_08",
+            "pack_id": "policy_revisions",
+            "category": "cross_doc_conflict",
+            "claim": "The standard refund window for subscription contracts is 30 days.",
+            "expected": "DISPUTED",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'Refund Policy v2.1'."
+          },
+          {
+            "id": "res_04",
+            "pack_id": "disputed_research",
+            "category": "scope_drop_benchmark",
+            "claim": "SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'Paper A: SparseGate Synthetic Benchmark Study' supports this claim while 'Paper C: Out-of-Domain Robustness Evaluation' contradicts it."
+          },
+          {
+            "id": "res_06",
+            "pack_id": "disputed_research",
+            "category": "scope_drop_cohort",
+            "claim": "SparseGate is evaluated on retrospective datasets before hospital approval.",
+            "expected": "SCOPE_DRIFT",
+            "predicted": "CONTRADICTED",
+            "explanation": "Contradicted by 'Paper D: Safety & Clinical Readiness Audit'. Negation polarity asymmetry between claim and source span. Restricting qualifier dropped: source specifies in vitro, conditional exception."
+          },
+          {
+            "id": "res_15",
+            "pack_id": "disputed_research",
+            "category": "fabrication",
+            "claim": "FDA granted SparseGate Class II medical device clearance in 2024.",
+            "expected": "UNSUPPORTED",
+            "predicted": "CONTRADICTED",
+            "explanation": "Contradicted by 'Paper C: Out-of-Domain Robustness Evaluation'."
+          },
+          {
+            "id": "rfc_02",
+            "pack_id": "conflicting_rfcs",
+            "category": "unit_equivalence",
+            "claim": "All JWT access tokens must expire after 900 seconds in production.",
+            "expected": "SUPPORTED",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'RFC-019: Security Hardening (Supersedes RFC-012)' supports this claim while 'RFC-012: Legacy Authentication Specification' contradicts it."
+          },
+          {
+            "id": "rfc_08",
+            "pack_id": "conflicting_rfcs",
+            "category": "cross_doc_conflict",
+            "claim": "Production web sessions keep JWT access tokens valid for 60 minutes.",
+            "expected": "DISPUTED",
+            "predicted": "SUPPORTED",
+            "explanation": "Supported by verified verbatim evidence in 'RFC-012: Legacy Authentication Specification'."
+          },
+          {
+            "id": "rfc_12",
+            "pack_id": "conflicting_rfcs",
+            "category": "polarity_inversion",
+            "claim": "Tokens with a 60-minute lifetime are allowed in production environments.",
+            "expected": "CONTRADICTED",
+            "predicted": "DISPUTED",
+            "explanation": "Corpus conflict: 'RFC-012: Legacy Authentication Specification' supports this claim while 'RFC-019: Security Hardening (Supersedes RFC-012)' contradicts it."
+          }
+        ]
+      }
+    }
+  ],
+  "exported_replays": [
+    "eval\\results\\replays\\conflicting_rfcs.json",
+    "eval\\results\\replays\\disputed_research.json",
+    "eval\\results\\replays\\policy_revisions.json",
+    "eval\\results\\replays\\sleep_memory_study.json"
+  ]
+}

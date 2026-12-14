@@ -1,0 +1,30 @@
+{
+  "pack_id": "sleep_memory_study",
+  "name": "BIO 201 · Sleep & Memory Readings",
+  "domain": "Cognitive Neuroscience Study Pack",
+  "description": "Four course readings (Lecture 04, Walker et al. 2023, Chen & Patel Study, Lab Notes Week 5) with conflicting findings on 20-minute power naps, REM age-group limits, and caffeine.",
+  "sample_qa_question": "Does pulling an all-nighter permanently hurt long-term memory, and can short 20-minute naps or caffeine reverse the decline?",
+  "sample_flawed_ai_draft": "Sleep deprivation impairs hippocampal encoding by up to 40% the next day. Short naps of 20 minutes fully restore memory consolidation after sleep deprivation. REM sleep boosts creative problem-solving across all age groups. Caffeine completely reverses sleep-debt memory decline. Deep sleep also permanently doubles working memory IQ.",
+  "documents": [
+    {
+      "title": "Lecture 04 – Sleep Cycles.md",
+      "source_type": "md",
+      "content": "# Lecture 04 — Sleep Cycles & Encoding\n\n## Hippocampal Encoding\nSleep deprivation impairs hippocampal encoding by up to 40% the next day when students pull an all-nighter before an exam.\n\n## Slide 6 — Power Naps & Mild Fatigue\nWhen students experience mild overnight restriction (5-6 hours of sleep), brief 20-minute naps restore recall scores and memory consolidation to baseline in lab tests."
+    },
+    {
+      "title": "Walker et al. (2023).md",
+      "source_type": "md",
+      "content": "# Walker et al. (2023) — REM & Caffeine Review\n\n## REM Creativity Findings\nREM sleep boosts creative problem-solving only in young adults aged 18-25 during controlled laboratory cohorts. Results have not been replicated across older adults.\n\n## Caffeine Limitations\nCaffeine temporarily masks subjective drowsiness but does not reverse sleep-debt memory decline or hippocampal encoding deficits."
+    },
+    {
+      "title": "Chen & Patel Study.md",
+      "source_type": "md",
+      "content": "# Chen & Patel Study — 3.2 Nap Duration After Total Sleep Deprivation\n\n## Total Sleep Deprivation Protocol\nParticipants assigned to the 24-hour wakefulness protocol completed a delayed word-pair recall battery following a scheduled afternoon recovery nap. Naps under 30 minutes showed no statistically significant recovery after full sleep deprivation (p = 0.42), whereas 90-minute cycles restored slow-wave spindle density.\n\n## Contrast With Mild Fatigue\nThese findings contrast with partial-restriction paradigms where brief daytime naps suffice to clear adenosine buildup in the prefrontal cortex."
+    },
+    {
+      "title": "Lab Notes Week 5.md",
+      "source_type": "md",
+      "content": "# BIO 201 Lab Notes — Week 5\n\n## Declarative Recall Experiment\nSlow-wave sleep spindle density strongly correlates with overnight declarative word-pair retention (r = 0.68). Students who slept 8 hours retained 22% more vocabulary pairs than sleep-restricted controls."
+    }
+  ]
+}

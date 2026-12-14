@@ -1,0 +1,48 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - VERITY_DATA_DIR=/app/data
+      - VERITY_DB_PATH=/app/data/verity.db
+      - OLLAMA_API_BASE=http://host.docker.internal:11434
+    volumes:
+      - verity_data:/app/data
+      - verity_model_cache:/root/.cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_REPLAY_MODE: "false"
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Optional 100% offline LLM fallback: `docker compose --profile ollama up`
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - verity_ollama:/root/.ollama
+
+volumes:
+  verity_data:
+  verity_model_cache:
+  verity_ollama:

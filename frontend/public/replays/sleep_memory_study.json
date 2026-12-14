@@ -1,0 +1,574 @@
+{
+  "pack_id": "sleep_memory_study",
+  "workspace": {
+    "workspace_id": "ws_9f0fbe3cf41d",
+    "name": "BIO 201 \u00b7 Sleep & Memory Readings",
+    "description": "Four course readings (Lecture 04, Walker et al. 2023, Chen & Patel Study, Lab Notes Week 5) with conflicting findings on 20-minute power naps, REM age-group limits, and caffeine.",
+    "created_at": "2026-12-13T11:03:04.738342Z"
+  },
+  "documents": [
+    {
+      "doc_id": "doc_97209922e2ee",
+      "workspace_id": "ws_9f0fbe3cf41d",
+      "title": "Lecture 04 \u2013 Sleep Cycles.md",
+      "source_type": "md",
+      "canonical_text": "# Lecture 04 \u2014 Sleep Cycles & Encoding\n\n## Hippocampal Encoding\nSleep deprivation impairs hippocampal encoding by up to 40% the next day when students pull an all-nighter before an exam.\n\n## Slide 6 \u2014 Power Naps & Mild Fatigue\nWhen students experience mild overnight restriction (5-6 hours of sleep), brief 20-minute naps restore recall scores and memory consolidation to baseline in lab tests.",
+      "sha256": "4da7c27ea4552b223c6479924feded336a7fa594c7b3b835a54119869ac673be",
+      "created_at": "2026-12-13T11:03:04.756263Z"
+    },
+    {
+      "doc_id": "doc_9802e5a98973",
+      "workspace_id": "ws_9f0fbe3cf41d",
+      "title": "Walker et al. (2023).md",
+      "source_type": "md",
+      "canonical_text": "# Walker et al. (2023) \u2014 REM & Caffeine Review\n\n## REM Creativity Findings\nREM sleep boosts creative problem-solving only in young adults aged 18-25 during controlled laboratory cohorts. Results have not been replicated across older adults.\n\n## Caffeine Limitations\nCaffeine temporarily masks subjective drowsiness but does not reverse sleep-debt memory decline or hippocampal encoding deficits.",
+      "sha256": "83871afc3ef79bf795459f7fbed2c60b1fa53bb468ee68081fecec3ae221dcea",
+      "created_at": "2026-12-13T11:03:04.811822Z"
+    },
+    {
+      "doc_id": "doc_b451305545a4",
+      "workspace_id": "ws_9f0fbe3cf41d",
+      "title": "Chen & Patel Study.md",
+      "source_type": "md",
+      "canonical_text": "# Chen & Patel Study \u2014 3.2 Nap Duration After Total Sleep Deprivation\n\n## Total Sleep Deprivation Protocol\nParticipants assigned to the 24-hour wakefulness protocol completed a delayed word-pair recall battery following a scheduled afternoon recovery nap. Naps under 30 minutes showed no statistically significant recovery after full sleep deprivation (p = 0.42), whereas 90-minute cycles restored slow-wave spindle density.\n\n## Contrast With Mild Fatigue\nThese findings contrast with partial-restriction paradigms where brief daytime naps suffice to clear adenosine buildup in the prefrontal cortex.",
+      "sha256": "a8589fc0bb4a103e37bd5a242fbc4effd093329c858b4a49ec737efd5d1cef8b",
+      "created_at": "2026-12-13T11:03:04.847504Z"
+    },
+    {
+      "doc_id": "doc_c1622127ca10",
+      "workspace_id": "ws_9f0fbe3cf41d",
+      "title": "Lab Notes Week 5.md",
+      "source_type": "md",
+      "canonical_text": "# BIO 201 Lab Notes \u2014 Week 5\n\n## Declarative Recall Experiment\nSlow-wave sleep spindle density strongly correlates with overnight declarative word-pair retention (r = 0.68). Students who slept 8 hours retained 22% more vocabulary pairs than sleep-restricted controls.",
+      "sha256": "3559e55b35f5581c6728920b5f481432d4b4c14686c18dbbe2ab9a7336240bee",
+      "created_at": "2026-12-13T11:03:04.919991Z"
+    }
+  ],
+  "sample_qa_question": "Does pulling an all-nighter permanently hurt long-term memory, and can short 20-minute naps or caffeine reverse the decline?",
+  "sample_flawed_ai_draft": "Sleep deprivation impairs hippocampal encoding by up to 40% the next day. Short naps of 20 minutes fully restore memory consolidation after sleep deprivation. REM sleep boosts creative problem-solving across all age groups. Caffeine completely reverses sleep-debt memory decline. Deep sleep also permanently doubles working memory IQ.",
+  "draft_audit_run": {
+    "run_id": "run_1928c524f8d2",
+    "mode": "draft_audit",
+    "workspace_id": "ws_9f0fbe3cf41d",
+    "input_text": "Sleep deprivation impairs hippocampal encoding by up to 40% the next day. Short naps of 20 minutes fully restore memory consolidation after sleep deprivation. REM sleep boosts creative problem-solving across all age groups. Caffeine completely reverses sleep-debt memory decline. Deep sleep also permanently doubles working memory IQ.",
+    "synthesized_answer": null,
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_8b4cf740d50a",
+          "original_sentence_idx": 0,
+          "text": "Sleep deprivation impairs hippocampal encoding by up to 40% the next day.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9864,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_dd9544781358_s0",
+            "doc_id": "doc_97209922e2ee",
+            "doc_title": "Lecture 04 \u2013 Sleep Cycles.md",
+            "start_char": 64,
+            "end_char": 186,
+            "verbatim_quote": "Sleep deprivation impairs hippocampal encoding by up to 40% the next day when students pull an all-nighter before an exam.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9864,
+              "neutral": 0.012,
+              "contradiction": 0.0016
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Lecture 04 \u2013 Sleep Cycles.md'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_89ecd02e229c",
+          "original_sentence_idx": 1,
+          "text": "Short naps of 20 minutes fully restore memory consolidation after sleep deprivation.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_9c49dfaa2d31_s0",
+            "doc_id": "doc_97209922e2ee",
+            "doc_title": "Lecture 04 \u2013 Sleep Cycles.md",
+            "start_char": 227,
+            "end_char": 394,
+            "verbatim_quote": "When students experience mild overnight restriction (5-6 hours of sleep), brief 20-minute naps restore recall scores and memory consolidation to baseline in lab tests.",
+            "retrieval_channel": "counter",
+            "nli_scores": {
+              "entailment": 0.9938,
+              "neutral": 0.0059,
+              "contradiction": 0.0004
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_b7d8ae57a2d0_s0",
+            "doc_id": "doc_b451305545a4",
+            "doc_title": "Chen & Patel Study.md",
+            "start_char": 256,
+            "end_char": 424,
+            "verbatim_quote": "Naps under 30 minutes showed no statistically significant recovery after full sleep deprivation (p = 0.42), whereas 90-minute cycles restored slow-wave spindle density.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0014,
+              "neutral": 0.0587,
+              "contradiction": 0.9399
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (duration): claim states '20 minutes' while source states '30 minutes', '90-minute'.",
+                "Negation polarity asymmetry between claim and source span."
+              ]
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'Lecture 04 \u2013 Sleep Cycles.md' supports this claim while 'Chen & Patel Study.md' contradicts it."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_4aaa7eb6dc77",
+          "original_sentence_idx": 2,
+          "text": "REM sleep boosts creative problem-solving across all age groups.",
+          "qualifiers": [],
+          "claim_type": "factual"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_627ca567df69_s0",
+            "doc_id": "doc_9802e5a98973",
+            "doc_title": "Walker et al. (2023).md",
+            "start_char": 75,
+            "end_char": 186,
+            "verbatim_quote": "REM sleep boosts creative problem-solving only in young adults aged 18-25 during controlled laboratory cohorts.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0002,
+              "neutral": 0.0009,
+              "contradiction": 0.9989
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": true,
+              "notes": [
+                "Restricting qualifier dropped: source specifies age cohort, conditional exception."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'Walker et al. (2023).md'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_d5eaf667a26b",
+          "original_sentence_idx": 3,
+          "text": "Caffeine completely reverses sleep-debt memory decline.",
+          "qualifiers": [],
+          "claim_type": "factual"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_b40fce94273d_s0",
+            "doc_id": "doc_9802e5a98973",
+            "doc_title": "Walker et al. (2023).md",
+            "start_char": 266,
+            "end_char": 395,
+            "verbatim_quote": "Caffeine temporarily masks subjective drowsiness but does not reverse sleep-debt memory decline or hippocampal encoding deficits.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.0002,
+              "contradiction": 0.9998
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": false,
+              "notes": [
+                "Negation polarity asymmetry between claim and source span."
+              ]
+            }
+          },
+          {
+            "span_id": "chk_9c49dfaa2d31_s0",
+            "doc_id": "doc_97209922e2ee",
+            "doc_title": "Lecture 04 \u2013 Sleep Cycles.md",
+            "start_char": 227,
+            "end_char": 394,
+            "verbatim_quote": "When students experience mild overnight restriction (5-6 hours of sleep), brief 20-minute naps restore recall scores and memory consolidation to baseline in lab tests.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.03,
+              "contradiction": 0.97
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'Walker et al. (2023).md'. Negation polarity asymmetry between claim and source span."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_397e7b448ab1",
+          "original_sentence_idx": 4,
+          "text": "Deep sleep also permanently doubles working memory IQ.",
+          "qualifiers": [],
+          "claim_type": "factual"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.8522,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_b40fce94273d_s0",
+            "doc_id": "doc_9802e5a98973",
+            "doc_title": "Walker et al. (2023).md",
+            "start_char": 266,
+            "end_char": 395,
+            "verbatim_quote": "Caffeine temporarily masks subjective drowsiness but does not reverse sleep-debt memory decline or hippocampal encoding deficits.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0004,
+              "neutral": 0.1474,
+              "contradiction": 0.8522
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'Walker et al. (2023).md'."
+      }
+    ],
+    "abstention_triggered": true,
+    "summary_metrics": {
+      "total_claims": 5,
+      "supported": 1,
+      "scope_drift": 0,
+      "disputed": 1,
+      "contradicted": 3,
+      "unsupported": 0,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 669.57,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:34.677864Z"
+  },
+  "qa_run": {
+    "run_id": "run_250618c08893",
+    "mode": "qa",
+    "workspace_id": "ws_9f0fbe3cf41d",
+    "input_text": "Does pulling an all-nighter permanently hurt long-term memory, and can short 20-minute naps or caffeine reverse the decline?",
+    "synthesized_answer": "Results have not been replicated across older adults.\n\n## Caffeine Limitations\nCaffeine temporarily masks subjective drowsiness but does not reverse sleep-debt memory decline or hippocampal encoding deficits. ## Hippocampal Encoding\nSleep deprivation impairs hippocampal encoding by up to 40% the next day when students pull an all-nighter before an exam.\n\n## Slide 6 \u2014 Power Naps & Mild Fatigue\nWhen students experience mild overnight restriction (5-6 hours of sleep), brief 20-minute naps restore recall scores and memory consolidation to baseline in lab tests. # Walker et al. (2023) \u2014 REM & Caffeine Review\n\n## REM Creativity Findings\nREM sleep boosts creative problem-solving only in young adults aged 18-25 during controlled laboratory cohorts.",
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_d2bfc18f7539",
+          "original_sentence_idx": 0,
+          "text": "Results have not been replicated across older adults. ## Caffeine Limitations Caffeine temporarily masks subjective drowsiness but does not reverse sleep-debt memory decline or hippocampal encoding deficits. ## Hippocampal Encoding Sleep deprivation impairs hippocampal encoding by up to 40% the next day when students pull an all-nighter before an exam. ## Slide 6 \u2014 Power Naps & Mild Fatigue When students experience mild overnight restriction (5-6 hours of sleep), brief 20-minute naps restore recall scores and memory consolidation to baseline in lab tests. # Walker et al.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "UNSUPPORTED",
+        "confidence": 0.5,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [],
+        "explanation": "Insufficient evidence in the corpus to establish or refute this claim."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_ecb790786dfe",
+          "original_sentence_idx": 1,
+          "text": "(2023) \u2014 REM & Caffeine Review ## REM Creativity Findings REM sleep boosts creative problem-solving only in young adults aged 18-25 during controlled laboratory cohorts.",
+          "qualifiers": [
+            "only in young adults aged 18-25 during controlled laboratory cohorts"
+          ],
+          "claim_type": "numeric"
+        },
+        "verdict": "UNSUPPORTED",
+        "confidence": 0.5,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [],
+        "explanation": "Insufficient evidence in the corpus to establish or refute this claim."
+      }
+    ],
+    "abstention_triggered": true,
+    "summary_metrics": {
+      "total_claims": 2,
+      "supported": 0,
+      "scope_drift": 0,
+      "disputed": 0,
+      "contradicted": 0,
+      "unsupported": 2,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 1146.83,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:35.824787Z"
+  },
+  "reviewer_run": {
+    "run_id": "run_f7732467d22c",
+    "mode": "reviewer",
+    "workspace_id": "ws_9f0fbe3cf41d",
+    "input_text": "Auto Study Reviewer (All Sources)",
+    "synthesized_answer": "Slow-wave sleep spindle density strongly correlates with overnight declarative word-pair retention (r = 0.68). Participants assigned to the 24-hour wakefulness protocol completed a delayed word-pair recall battery following a scheduled afternoon recovery nap. REM sleep boosts creative problem-solving only in young adults aged 18-25 during controlled laboratory cohorts. Sleep deprivation impairs hippocampal encoding by up to 40% the next day when students pull an all-nighter before an exam.",
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_4583c7aa4bcb",
+          "original_sentence_idx": 0,
+          "text": "Slow-wave sleep spindle density strongly correlates with overnight declarative word-pair retention (r = 0.68).",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_27c7b2bd4503_s0",
+            "doc_id": "doc_c1622127ca10",
+            "doc_title": "Lab Notes Week 5.md",
+            "start_char": 63,
+            "end_char": 173,
+            "verbatim_quote": "Slow-wave sleep spindle density strongly correlates with overnight declarative word-pair retention (r = 0.68).",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9742,
+              "neutral": 0.0227,
+              "contradiction": 0.003
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_b7d8ae57a2d0_s0",
+            "doc_id": "doc_b451305545a4",
+            "doc_title": "Chen & Patel Study.md",
+            "start_char": 256,
+            "end_char": 424,
+            "verbatim_quote": "Naps under 30 minutes showed no statistically significant recovery after full sleep deprivation (p = 0.42), whereas 90-minute cycles restored slow-wave spindle density.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.0062,
+              "contradiction": 0.9937
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": false,
+              "notes": [
+                "Negation polarity asymmetry between claim and source span."
+              ]
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'Lab Notes Week 5.md' supports this claim while 'Chen & Patel Study.md' contradicts it."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_350616ab581c",
+          "original_sentence_idx": 1,
+          "text": "Participants assigned to the 24-hour wakefulness protocol completed a delayed word-pair recall battery following a scheduled afternoon recovery nap.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9634,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_b7d8ae57a2d0_s0",
+            "doc_id": "doc_b451305545a4",
+            "doc_title": "Chen & Patel Study.md",
+            "start_char": 107,
+            "end_char": 255,
+            "verbatim_quote": "Participants assigned to the 24-hour wakefulness protocol completed a delayed word-pair recall battery following a scheduled afternoon recovery nap.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9634,
+              "neutral": 0.0292,
+              "contradiction": 0.0074
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Chen & Patel Study.md'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_f2c4c5989518",
+          "original_sentence_idx": 2,
+          "text": "REM sleep boosts creative problem-solving only in young adults aged 18-25 during controlled laboratory cohorts.",
+          "qualifiers": [
+            "only in young adults aged 18-25 during controlled laboratory cohorts"
+          ],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9687,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_627ca567df69_s0",
+            "doc_id": "doc_9802e5a98973",
+            "doc_title": "Walker et al. (2023).md",
+            "start_char": 75,
+            "end_char": 186,
+            "verbatim_quote": "REM sleep boosts creative problem-solving only in young adults aged 18-25 during controlled laboratory cohorts.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9687,
+              "neutral": 0.0265,
+              "contradiction": 0.0048
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Walker et al. (2023).md'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_613309abbe61",
+          "original_sentence_idx": 3,
+          "text": "Sleep deprivation impairs hippocampal encoding by up to 40% the next day when students pull an all-nighter before an exam.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9787,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_dd9544781358_s0",
+            "doc_id": "doc_97209922e2ee",
+            "doc_title": "Lecture 04 \u2013 Sleep Cycles.md",
+            "start_char": 64,
+            "end_char": 186,
+            "verbatim_quote": "Sleep deprivation impairs hippocampal encoding by up to 40% the next day when students pull an all-nighter before an exam.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9787,
+              "neutral": 0.0182,
+              "contradiction": 0.0031
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Lecture 04 \u2013 Sleep Cycles.md'."
+      }
+    ],
+    "abstention_triggered": false,
+    "summary_metrics": {
+      "total_claims": 4,
+      "supported": 3,
+      "scope_drift": 0,
+      "disputed": 1,
+      "contradicted": 0,
+      "unsupported": 0,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 592.24,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:36.417145Z"
+  }
+}

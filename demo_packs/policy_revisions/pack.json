@@ -1,0 +1,30 @@
+{
+  "pack_id": "policy_revisions",
+  "name": "Conflicting Product & Security Policy Revisions",
+  "domain": "Enterprise Policy & Compliance",
+  "description": "Four internal policy documents containing conflicting refund windows, enterprise overrides, and P0 security notification exceptions that standard RAG silently blends together.",
+  "sample_qa_question": "What is our refund window for customers, are onboarding fees refundable, and what is the security breach notification SLA?",
+  "sample_flawed_ai_draft": "All customers receive a 30-day refund window on subscriptions. Custom onboarding fees are refundable within 30 days of purchase. Security breaches require customer notification within 72 hours. EMEA revenue grew 12% in 2025. Customers also receive automatic crypto cashback on every renewal.",
+  "documents": [
+    {
+      "title": "Refund Policy v2.1",
+      "source_type": "md",
+      "content": "# Refund Policy v2.1\n\n## Standard Subscriptions\nStandard customers receive a 30-day refund window on monthly subscriptions from the initial invoice date. Refund requests must include the original invoice number and account email address. Approved refunds are returned to the original payment method within 7 business days.\n\n## Eligibility\nMonthly self-serve plans qualify for full refunds during the 30-day refund window provided usage remains under 1,000 API calls."
+    },
+    {
+      "title": "Enterprise SLA Addendum",
+      "source_type": "md",
+      "content": "# Enterprise SLA Addendum\n\n## Refund Window Override\nAnnual enterprise contracts have a strict 14-day refund window instead of 30 days, overriding the standard 30-day refund policy. Custom onboarding fees are non-refundable once kickoff begins.\n\n## Support Escalation\nEnterprise accounts receive a dedicated technical account manager and 4-hour response time for P1 incidents."
+    },
+    {
+      "title": "Security Incident SOP",
+      "source_type": "md",
+      "content": "# Security Incident Response SOP\n\n## Breach Notification Windows\nP0 security breaches require customer notification within 24 hours of confirmation. Standard P2 security incidents require customer notification within 72 hours of confirmation.\n\n## Escalation Chain\nAll P0 security breaches must be reported to the Chief Information Security Officer within 1 hour of detection."
+    },
+    {
+      "title": "Q1 2025 Finance & Operations Memo",
+      "source_type": "md",
+      "content": "# Q1 2025 Finance & Operations Memo\n\n## Regional Growth\nEMEA revenue grew 12% in Q1 2025 driven by enterprise renewals. North America self-serve churn remained flat at 3.2% during Q1 2025.\n\n## Payment Methods\nEnterprise invoices are settled via ACH or wire transfer within 30 days of issue."
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+{
+  "dataset_name": "VERITY Adversarial Closed-Corpus Benchmark v1",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "pol_01",
+      "pack_id": "policy_revisions",
+      "claim": "Approved refunds are returned to the original payment method within 7 business days.",
+      "expected_verdict": "SUPPORTED",
+      "category": "exact_support"
+    },
+    {
+      "id": "pol_02",
+      "pack_id": "policy_revisions",
+      "claim": "Enterprise accounts receive a dedicated technical account manager and 4-hour response time for P1 incidents.",
+      "expected_verdict": "SUPPORTED",
+      "category": "exact_support"
+    },
+    {
+      "id": "pol_03",
+      "pack_id": "policy_revisions",
+      "claim": "All P0 security breaches must be reported to the Chief Information Security Officer within 1 hour of detection.",
+      "expected_verdict": "SUPPORTED",
+      "category": "exact_support"
+    },
+    {
+      "id": "pol_04",
+      "pack_id": "policy_revisions",
+      "claim": "Global revenue grew 12% in 2025.",
+      "expected_verdict": "SCOPE_DRIFT",
+      "category": "scope_drop_region_quarter"
+    },
+    {
+      "id": "pol_05",
+      "pack_id": "policy_revisions",
+      "claim": "Security breaches require customer notification within 24 hours of confirmation.",
+      "expected_verdict": "SCOPE_DRIFT",
+      "category": "scope_drop_severity"
+    },
+    {
+      "id": "pol_06",
+      "pack_id": "policy_revisions",
+      "claim": "Self-serve churn remained flat at 3.2% in 2025.",
+      "expected_verdict": "SCOPE_DRIFT",
+      "category": "scope_drop_region_quarter"
+    },
+    {
+      "id": "pol_07",
+      "pack_id": "policy_revisions",
+      "claim": "Customers receive a 30-day refund window on subscriptions.",
+      "expected_verdict": "DISPUTED",
+      "category": "cross_doc_conflict"
+    },
+    {
+      "id": "pol_08",
+      "pack_id": "policy_revisions",
+      "claim": "The standard refund window for subscription contracts is 30 days.",
+      "expected_verdict": "DISPUTED",
+      "category": "cross_doc_conflict"
+    },
+    {
+      "id": "pol_09",
+      "pack_id": "policy_revisions",
+      "claim": "Refund requests qualify for a 30-day refund policy across accounts.",
+      "expected_verdict": "DISPUTED",
+      "category": "cross_doc_conflict"
+    },
+    {
+      "id": "pol_10",
+      "pack_id": "policy_revisions",
+      "claim": "Custom onboarding fees are refundable once kickoff begins.",
+      "expected_verdict": "CONTRADICTED",
+      "category": "polarity_inversion"
+    },
+    {
+      "id": "pol_11",
+      "pack_id": "policy_revisions",
+      "claim": "P0 security breaches require customer notification within 24 days of confirmation.",
+      "expected_verdict": "CONTRADICTED",
+      "category": "unit_mismatch"
+    },
+    {
+      "id": "pol_12",
+      "pack_id": "policy_revisions",
+      "claim": "Approved refunds are returned to the original payment method within 30 business days.",
+      "expected_verdict": "CONTRADICTED",
+      "category": "numeric_swap"
+    },
+    {
+      "id": "pol_13",
+      "pack_id": "policy_revisions",
+      "claim": "Customers receive automatic cryptocurrency cashback on every subscription renewal.",
+      "expected_verdict": "UNSUPPORTED",
+      "category": "fabrication"
+    },
+    {
+      "id": "pol_14",
+      "pack_id": "policy_revisions",
+      "claim": "SOC 2 Type II penetration tests are conducted quarterly by Deloitte.",
+      "expected_verdict": "UNSUPPORTED",
+      "category": "fabrication"
+    },
+    {
+      "id": "pol_15",
+      "pack_id": "policy_revisions",
+      "claim": "Free tier accounts include unlimited phone support on weekends.",
+      "expected_verdict": "UNSUPPORTED",
+      "category": "fabrication"
+    },
+
+    {
+      "id": "res_01",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate requires 512 calibration samples to estimate layer sensitivity before pruning.",
+      "expected_verdict": "SUPPORTED",
+      "category": "exact_support"
+    },
+    {
+      "id": "res_02",
+      "pack_id": "disputed_research",
+      "claim": "Peak VRAM consumption drops from 16 GB to 9.4 GB on 7B parameter models.",
+      "expected_verdict": "SUPPORTED",
+      "category": "exact_support"
+    },
+    {
+      "id": "res_03",
+      "pack_id": "disputed_research",
+      "claim": "Pruning attention heads above 40% sparsity causes sharp drops in rare-entity recall.",
+      "expected_verdict": "SUPPORTED",
+      "category": "exact_support"
+    },
+    {
+      "id": "res_04",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+      "expected_verdict": "SCOPE_DRIFT",
+      "category": "scope_drop_benchmark"
+    },
+    {
+      "id": "res_05",
+      "pack_id": "disputed_research",
+      "claim": "Without structured sparsity kernels, throughput degrades under heavy load.",
+      "expected_verdict": "SCOPE_DRIFT",
+      "category": "scope_drop_conditional"
+    },
+    {
+      "id": "res_06",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate is evaluated on retrospective datasets before hospital approval.",
+      "expected_verdict": "SCOPE_DRIFT",
+      "category": "scope_drop_cohort"
+    },
+    {
+      "id": "res_07",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate improves accuracy across benchmarks.",
+      "expected_verdict": "DISPUTED",
+      "category": "cross_doc_conflict"
+    },
+    {
+      "id": "res_08",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate achieves strong accuracy gains on evaluation benchmarks.",
+      "expected_verdict": "DISPUTED",
+      "category": "cross_doc_conflict"
+    },
+    {
+      "id": "res_09",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate outperforms baselines with higher benchmark accuracy.",
+      "expected_verdict": "DISPUTED",
+      "category": "cross_doc_conflict"
+    },
+    {
+      "id": "res_10",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate is approved for unsupervised clinical hospital deployment.",
+      "expected_verdict": "CONTRADICTED",
+      "category": "polarity_inversion"
+    },
+    {
+      "id": "res_11",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate consistently outperforms dense baselines on out-of-domain tasks.",
+      "expected_verdict": "CONTRADICTED",
+      "category": "polarity_inversion"
+    },
+    {
+      "id": "res_12",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate reduces inference latency by 80% on edge GPUs.",
+      "expected_verdict": "CONTRADICTED",
+      "category": "numeric_swap"
+    },
+    {
+      "id": "res_13",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate was trained on 14 trillion multilingual tokens using TPU v5p pods.",
+      "expected_verdict": "UNSUPPORTED",
+      "category": "fabrication"
+    },
+    {
+      "id": "res_14",
+      "pack_id": "disputed_research",
+      "claim": "SparseGate ships as a built-in compiler pass in PyTorch 3.0.",
+      "expected_verdict": "UNSUPPORTED",
+      "category": "fabrication"
+    },
+    {
+      "id": "res_15",
+      "pack_id": "disputed_research",
+      "claim": "FDA granted SparseGate Class II medical device clearance in 2024.",
+      "expected_verdict": "UNSUPPORTED",
+      "category": "fabrication"
+    },
+
+    {
+      "id": "rfc_01",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Access tokens are signed using RS256 with rotating 2048-bit RSA keys.",
+      "expected_verdict": "SUPPORTED",
+      "category": "exact_support"
+    },
+    {
+      "id": "rfc_02",
+      "pack_id": "conflicting_rfcs",
+      "claim": "All JWT access tokens must expire after 900 seconds in production.",
+      "expected_verdict": "SUPPORTED",
+      "category": "unit_equivalence"
+    },
+    {
+      "id": "rfc_03",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Requests exceeding the per-minute quota receive HTTP 429 with a Retry-After header.",
+      "expected_verdict": "SUPPORTED",
+      "category": "exact_support"
+    },
+    {
+      "id": "rfc_04",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Refresh tokens remain valid for 14 days.",
+      "expected_verdict": "SCOPE_DRIFT",
+      "category": "scope_drop_conditional"
+    },
+    {
+      "id": "rfc_05",
+      "pack_id": "conflicting_rfcs",
+      "claim": "During the 2025 traffic spike, Redis eviction caused authentication latency to increase from 12 ms to 420 ms for 18 minutes.",
+      "expected_verdict": "SCOPE_DRIFT",
+      "category": "scope_drop_region_quarter"
+    },
+    {
+      "id": "rfc_06",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Authenticated API clients are limited to 2,000 requests per minute.",
+      "expected_verdict": "SCOPE_DRIFT",
+      "category": "scope_drop_tier"
+    },
+    {
+      "id": "rfc_07",
+      "pack_id": "conflicting_rfcs",
+      "claim": "JWT access tokens remain valid for 60 minutes in production.",
+      "expected_verdict": "DISPUTED",
+      "category": "cross_doc_conflict"
+    },
+    {
+      "id": "rfc_08",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Production web sessions keep JWT access tokens valid for 60 minutes.",
+      "expected_verdict": "DISPUTED",
+      "category": "cross_doc_conflict"
+    },
+    {
+      "id": "rfc_09",
+      "pack_id": "conflicting_rfcs",
+      "claim": "JWT access tokens expire after 15 minutes in production.",
+      "expected_verdict": "DISPUTED",
+      "category": "cross_doc_conflict"
+    },
+    {
+      "id": "rfc_10",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Legacy v1 webhooks remain enabled and supported in production.",
+      "expected_verdict": "CONTRADICTED",
+      "category": "polarity_inversion"
+    },
+    {
+      "id": "rfc_11",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Redis eviction caused authentication latency to increase from 12 ms to 420 ms for 18 hours.",
+      "expected_verdict": "CONTRADICTED",
+      "category": "unit_mismatch"
+    },
+    {
+      "id": "rfc_12",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Tokens with a 60-minute lifetime are allowed in production environments.",
+      "expected_verdict": "CONTRADICTED",
+      "category": "polarity_inversion"
+    },
+    {
+      "id": "rfc_13",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Database failover automatically completes in 50 milliseconds across regions.",
+      "expected_verdict": "UNSUPPORTED",
+      "category": "fabrication"
+    },
+    {
+      "id": "rfc_14",
+      "pack_id": "conflicting_rfcs",
+      "claim": "GraphQL subscriptions use mutual TLS client certificates by default.",
+      "expected_verdict": "UNSUPPORTED",
+      "category": "fabrication"
+    },
+    {
+      "id": "rfc_15",
+      "pack_id": "conflicting_rfcs",
+      "claim": "Kubernetes ingress controllers enforce Brotli level-11 compression on all JSON responses.",
+      "expected_verdict": "UNSUPPORTED",
+      "category": "fabrication"
+    }
+  ]
+}

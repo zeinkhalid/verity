@@ -1,0 +1,679 @@
+{
+  "pack_id": "disputed_research",
+  "workspace": {
+    "workspace_id": "ws_515ebaed04b5",
+    "name": "Disputed ML Pruning Research Excerpts",
+    "description": "Four research study excerpts on neural pruning method 'SparseGate' with conflicting accuracy results across synthetic vs. out-of-domain benchmarks and dropped experimental qualifiers.",
+    "created_at": "2026-12-13T11:03:04.385639Z"
+  },
+  "documents": [
+    {
+      "doc_id": "doc_7f2fd26acb91",
+      "workspace_id": "ws_515ebaed04b5",
+      "title": "Paper A: SparseGate Synthetic Benchmark Study",
+      "source_type": "md",
+      "canonical_text": "# Paper A: SparseGate on Synthetic Benchmarks\n\n## Results\nOn synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity. All evaluations in Paper A were restricted to synthetic datasets generated from templates.\n\n## Calibration\nSparseGate requires 512 calibration samples to estimate layer sensitivity before pruning.",
+      "sha256": "2be5063dac7f0cf39e6316b1f692a8bc2a64c57966dd1e7c89cfd4a064fe6fda",
+      "created_at": "2026-12-13T11:03:04.399595Z"
+    },
+    {
+      "doc_id": "doc_35e274a80f1f",
+      "workspace_id": "ws_515ebaed04b5",
+      "title": "Paper B: Edge Inference Latency Analysis",
+      "source_type": "md",
+      "canonical_text": "# Paper B: Edge GPU Latency Profiling\n\n## Throughput & Latency\nSparseGate reduces inference latency by 45% on edge GPUs when structured 2:4 sparsity kernels are enabled. Without structured sparsity kernels, throughput degrades under heavy load unless caching is enabled.\n\n## Memory Footprint\nPeak VRAM consumption drops from 16 GB to 9.4 GB on 7B parameter models.",
+      "sha256": "67a6bf15556618c008bf68b1ddab2be59e1edbadd74e32e1ded3a2a7ee1d9459",
+      "created_at": "2026-12-13T11:03:04.444852Z"
+    },
+    {
+      "doc_id": "doc_e7079ca8b47e",
+      "workspace_id": "ws_515ebaed04b5",
+      "title": "Paper C: Out-of-Domain Robustness Evaluation",
+      "source_type": "md",
+      "canonical_text": "# Paper C: Out-of-Domain Evaluation of SparseGate\n\n## Contradicting Findings\nContrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA. SparseGate does not consistently outperform dense baselines on out-of-domain tasks.\n\n## Failure Analysis\nPruning attention heads above 40% sparsity causes sharp drops in rare-entity recall.",
+      "sha256": "f6d14dbbe8893bda14664ad8a2d9aa7f7397e9296504eaf79aa2f44d9e3fdb6e",
+      "created_at": "2026-12-13T11:03:04.486902Z"
+    },
+    {
+      "doc_id": "doc_c3b5e3686396",
+      "workspace_id": "ws_515ebaed04b5",
+      "title": "Paper D: Safety & Clinical Readiness Audit",
+      "source_type": "md",
+      "canonical_text": "# Paper D: Clinical Deployment Readiness Review\n\n## Regulatory Status\nSparseGate is evaluated only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment. Further prospective clinical trials are required before any hospital approval.",
+      "sha256": "cf1c117d65bc590fc3e6cf73753d41c7aecd871e3afca7f8a9bb518c3c98ea6d",
+      "created_at": "2026-12-13T11:03:04.541176Z"
+    }
+  ],
+  "sample_qa_question": "Does SparseGate improve accuracy and reduce latency across benchmarks, and is it validated for clinical deployment?",
+  "sample_flawed_ai_draft": "SparseGate improves accuracy by 18% across all benchmarks. SparseGate reduces inference latency by 45% on edge GPUs. SparseGate consistently outperforms dense baselines on out-of-domain tasks. SparseGate has been approved for clinical hospital deployment. SparseGate requires zero calibration data during pruning.",
+  "draft_audit_run": {
+    "run_id": "run_f32bb1dac489",
+    "mode": "draft_audit",
+    "workspace_id": "ws_515ebaed04b5",
+    "input_text": "SparseGate improves accuracy by 18% across all benchmarks. SparseGate reduces inference latency by 45% on edge GPUs. SparseGate consistently outperforms dense baselines on out-of-domain tasks. SparseGate has been approved for clinical hospital deployment. SparseGate requires zero calibration data during pruning.",
+    "synthesized_answer": null,
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_2c8f30b0357b",
+          "original_sentence_idx": 0,
+          "text": "SparseGate improves accuracy by 18% across all benchmarks.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_9da555bf19e5_s0",
+            "doc_id": "doc_7f2fd26acb91",
+            "doc_title": "Paper A: SparseGate Synthetic Benchmark Study",
+            "start_char": 58,
+            "end_char": 175,
+            "verbatim_quote": "On synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9051,
+              "neutral": 0.0933,
+              "contradiction": 0.0016
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": true,
+              "notes": [
+                "Restricting qualifier dropped: source specifies synthetic benchmark."
+              ]
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_befa3769ae67_s0",
+            "doc_id": "doc_e7079ca8b47e",
+            "doc_title": "Paper C: Out-of-Domain Robustness Evaluation",
+            "start_char": 77,
+            "end_char": 239,
+            "verbatim_quote": "Contrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA.",
+            "retrieval_channel": "counter",
+            "nli_scores": {
+              "entailment": 0.0,
+              "neutral": 0.0002,
+              "contradiction": 0.9998
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": true,
+              "notes": [
+                "Numeric mismatch (percent): claim states '18%' while source states '4.2%'.",
+                "Polarity clash detected (positive vs negative trend).",
+                "Restricting qualifier dropped: source specifies synthetic benchmark, out-of-domain."
+              ]
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'Paper A: SparseGate Synthetic Benchmark Study' supports this claim while 'Paper C: Out-of-Domain Robustness Evaluation' contradicts it."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_786303748082",
+          "original_sentence_idx": 1,
+          "text": "SparseGate reduces inference latency by 45% on edge GPUs.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9894,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_a1717dade347_s0",
+            "doc_id": "doc_35e274a80f1f",
+            "doc_title": "Paper B: Edge Inference Latency Analysis",
+            "start_char": 63,
+            "end_char": 169,
+            "verbatim_quote": "SparseGate reduces inference latency by 45% on edge GPUs when structured 2:4 sparsity kernels are enabled.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9894,
+              "neutral": 0.0088,
+              "contradiction": 0.0017
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Paper B: Edge Inference Latency Analysis'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_bad9c5e3e2d5",
+          "original_sentence_idx": 2,
+          "text": "SparseGate consistently outperforms dense baselines on out-of-domain tasks.",
+          "qualifiers": [],
+          "claim_type": "factual"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_befa3769ae67_s0",
+            "doc_id": "doc_e7079ca8b47e",
+            "doc_title": "Paper C: Out-of-Domain Robustness Evaluation",
+            "start_char": 240,
+            "end_char": 323,
+            "verbatim_quote": "SparseGate does not consistently outperform dense baselines on out-of-domain tasks.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0003,
+              "neutral": 0.0003,
+              "contradiction": 0.9994
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": false,
+              "notes": [
+                "Negation polarity asymmetry between claim and source span."
+              ]
+            }
+          },
+          {
+            "span_id": "chk_befa3769ae67_s1",
+            "doc_id": "doc_e7079ca8b47e",
+            "doc_title": "Paper C: Out-of-Domain Robustness Evaluation",
+            "start_char": 77,
+            "end_char": 239,
+            "verbatim_quote": "Contrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0027,
+              "neutral": 0.0055,
+              "contradiction": 0.9917
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": true,
+              "notes": [
+                "Polarity clash detected (positive vs negative trend).",
+                "Scope broadened & qualifier dropped: source specifies synthetic benchmark."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'Paper C: Out-of-Domain Robustness Evaluation'. Negation polarity asymmetry between claim and source span."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_22aaac98352f",
+          "original_sentence_idx": 3,
+          "text": "SparseGate has been approved for clinical hospital deployment.",
+          "qualifiers": [],
+          "claim_type": "factual"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_a1da4fd960dc_s0",
+            "doc_id": "doc_c3b5e3686396",
+            "doc_title": "Paper D: Safety & Clinical Readiness Audit",
+            "start_char": 70,
+            "end_char": 199,
+            "verbatim_quote": "SparseGate is evaluated only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0035,
+              "neutral": 0.0023,
+              "contradiction": 0.9942
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": true,
+              "notes": [
+                "Polarity clash detected (allowed vs prohibited).",
+                "Restricting qualifier dropped: source specifies in vitro, conditional exception."
+              ]
+            }
+          },
+          {
+            "span_id": "chk_f9cbd1e404c2_s1",
+            "doc_id": "doc_c3b5e3686396",
+            "doc_title": "Paper D: Safety & Clinical Readiness Audit",
+            "start_char": 200,
+            "end_char": 278,
+            "verbatim_quote": "Further prospective clinical trials are required before any hospital approval.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.0009,
+              "contradiction": 0.999
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'Paper D: Safety & Clinical Readiness Audit'. Polarity clash detected (allowed vs prohibited). Restricting qualifier dropped: source specifies in vitro, conditional exception."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_34030cb170b6",
+          "original_sentence_idx": 4,
+          "text": "SparseGate requires zero calibration data during pruning.",
+          "qualifiers": [],
+          "claim_type": "factual"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_0a9625386ddc_s0",
+            "doc_id": "doc_7f2fd26acb91",
+            "doc_title": "Paper A: SparseGate Synthetic Benchmark Study",
+            "start_char": 283,
+            "end_char": 372,
+            "verbatim_quote": "SparseGate requires 512 calibration samples to estimate layer sensitivity before pruning.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.0001,
+              "contradiction": 0.9998
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          },
+          {
+            "span_id": "chk_9f6807c899aa_s0",
+            "doc_id": "doc_7f2fd26acb91",
+            "doc_title": "Paper A: SparseGate Synthetic Benchmark Study",
+            "start_char": 58,
+            "end_char": 175,
+            "verbatim_quote": "On synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0005,
+              "neutral": 0.0167,
+              "contradiction": 0.9827
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": true,
+              "notes": [
+                "Restricting qualifier dropped: source specifies synthetic benchmark."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'Paper A: SparseGate Synthetic Benchmark Study'."
+      }
+    ],
+    "abstention_triggered": true,
+    "summary_metrics": {
+      "total_claims": 5,
+      "supported": 1,
+      "scope_drift": 0,
+      "disputed": 1,
+      "contradicted": 3,
+      "unsupported": 0,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 573.16,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:30.383400Z"
+  },
+  "qa_run": {
+    "run_id": "run_e078a19e8a2d",
+    "mode": "qa",
+    "workspace_id": "ws_515ebaed04b5",
+    "input_text": "Does SparseGate improve accuracy and reduce latency across benchmarks, and is it validated for clinical deployment?",
+    "synthesized_answer": "## Contradicting Findings\nContrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA. SparseGate does not consistently outperform dense baselines on out-of-domain tasks. # Paper A: SparseGate on Synthetic Benchmarks\n\n## Results\nOn synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity. # Paper D: Clinical Deployment Readiness Review\n\n## Regulatory Status\nSparseGate is evaluated only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment.",
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_621a891011ce",
+          "original_sentence_idx": 0,
+          "text": "## Contradicting Findings Contrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.6845,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_befa3769ae67_s0",
+            "doc_id": "doc_e7079ca8b47e",
+            "doc_title": "Paper C: Out-of-Domain Robustness Evaluation",
+            "start_char": 77,
+            "end_char": 239,
+            "verbatim_quote": "Contrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.6845,
+              "neutral": 0.3066,
+              "contradiction": 0.009
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Paper C: Out-of-Domain Robustness Evaluation'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_584fb2c2979c",
+          "original_sentence_idx": 1,
+          "text": "SparseGate does not consistently outperform dense baselines on out-of-domain tasks. # Paper A: SparseGate on Synthetic Benchmarks ## Results On synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity. # Paper D: Clinical Deployment Readiness Review ## Regulatory Status SparseGate is evaluated only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment.",
+          "qualifiers": [
+            "only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment"
+          ],
+          "claim_type": "normative"
+        },
+        "verdict": "UNSUPPORTED",
+        "confidence": 0.5,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [],
+        "explanation": "Insufficient evidence in the corpus to establish or refute this claim."
+      }
+    ],
+    "abstention_triggered": false,
+    "summary_metrics": {
+      "total_claims": 2,
+      "supported": 1,
+      "scope_drift": 0,
+      "disputed": 0,
+      "contradicted": 0,
+      "unsupported": 1,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 804.49,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:31.187980Z"
+  },
+  "reviewer_run": {
+    "run_id": "run_063237196ac8",
+    "mode": "reviewer",
+    "workspace_id": "ws_515ebaed04b5",
+    "input_text": "Auto Study Reviewer (All Sources)",
+    "synthesized_answer": "SparseGate is evaluated only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment. Contrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA. SparseGate reduces inference latency by 45% on edge GPUs when structured 2:4 sparsity kernels are enabled. On synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_adead3f23537",
+          "original_sentence_idx": 0,
+          "text": "SparseGate is evaluated only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment.",
+          "qualifiers": [
+            "only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment"
+          ],
+          "claim_type": "normative"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9717,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_f9cbd1e404c2_s0",
+            "doc_id": "doc_c3b5e3686396",
+            "doc_title": "Paper D: Safety & Clinical Readiness Audit",
+            "start_char": 70,
+            "end_char": 199,
+            "verbatim_quote": "SparseGate is evaluated only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9717,
+              "neutral": 0.023,
+              "contradiction": 0.0053
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Paper D: Safety & Clinical Readiness Audit'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_f14e9253c823",
+          "original_sentence_idx": 1,
+          "text": "Contrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_befa3769ae67_s0",
+            "doc_id": "doc_e7079ca8b47e",
+            "doc_title": "Paper C: Out-of-Domain Robustness Evaluation",
+            "start_char": 77,
+            "end_char": 239,
+            "verbatim_quote": "Contrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9603,
+              "neutral": 0.0322,
+              "contradiction": 0.0075
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_9f6807c899aa_s0",
+            "doc_id": "doc_7f2fd26acb91",
+            "doc_title": "Paper A: SparseGate Synthetic Benchmark Study",
+            "start_char": 58,
+            "end_char": 175,
+            "verbatim_quote": "On synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0006,
+              "neutral": 0.007,
+              "contradiction": 0.9925
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (percent): claim states '4.2%' while source states '18%', '50%'.",
+                "Polarity clash detected (positive vs negative trend)."
+              ]
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'Paper C: Out-of-Domain Robustness Evaluation' supports this claim while 'Paper A: SparseGate Synthetic Benchmark Study' contradicts it."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_622902ae5fa9",
+          "original_sentence_idx": 2,
+          "text": "SparseGate reduces inference latency by 45% on edge GPUs when structured 2:4 sparsity kernels are enabled.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9692,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_a1717dade347_s0",
+            "doc_id": "doc_35e274a80f1f",
+            "doc_title": "Paper B: Edge Inference Latency Analysis",
+            "start_char": 63,
+            "end_char": 169,
+            "verbatim_quote": "SparseGate reduces inference latency by 45% on edge GPUs when structured 2:4 sparsity kernels are enabled.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9692,
+              "neutral": 0.0252,
+              "contradiction": 0.0055
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Paper B: Edge Inference Latency Analysis'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_3e5503a99afa",
+          "original_sentence_idx": 3,
+          "text": "On synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_9da555bf19e5_s0",
+            "doc_id": "doc_7f2fd26acb91",
+            "doc_title": "Paper A: SparseGate Synthetic Benchmark Study",
+            "start_char": 58,
+            "end_char": 175,
+            "verbatim_quote": "On synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9888,
+              "neutral": 0.0098,
+              "contradiction": 0.0014
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_befa3769ae67_s0",
+            "doc_id": "doc_e7079ca8b47e",
+            "doc_title": "Paper C: Out-of-Domain Robustness Evaluation",
+            "start_char": 77,
+            "end_char": 239,
+            "verbatim_quote": "Contrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0005,
+              "neutral": 0.001,
+              "contradiction": 0.9985
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": true,
+              "notes": [
+                "Numeric mismatch (percent): claim states '18%' while source states '4.2%'.",
+                "Numeric mismatch (percent): claim states '50%' while source states '4.2%'.",
+                "Polarity clash detected (positive vs negative trend).",
+                "Restricting qualifier dropped: source specifies out-of-domain."
+              ]
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'Paper A: SparseGate Synthetic Benchmark Study' supports this claim while 'Paper C: Out-of-Domain Robustness Evaluation' contradicts it."
+      }
+    ],
+    "abstention_triggered": false,
+    "summary_metrics": {
+      "total_claims": 4,
+      "supported": 2,
+      "scope_drift": 0,
+      "disputed": 2,
+      "contradicted": 0,
+      "unsupported": 0,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 743.9,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:31.931974Z"
+  }
+}

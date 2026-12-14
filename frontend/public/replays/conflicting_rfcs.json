@@ -1,0 +1,844 @@
+{
+  "pack_id": "conflicting_rfcs",
+  "workspace": {
+    "workspace_id": "ws_6555807810ae",
+    "name": "Conflicting Technical RFCs & Migration Notes",
+    "description": "Four engineering RFCs and postmortem notes with superseded JWT token TTLs, conflicting rate limits, and unit/threshold traps.",
+    "created_at": "2026-12-13T11:03:04.214199Z"
+  },
+  "documents": [
+    {
+      "doc_id": "doc_ff3d68aa6d48",
+      "workspace_id": "ws_6555807810ae",
+      "title": "RFC-012: Legacy Authentication Specification",
+      "source_type": "md",
+      "canonical_text": "# RFC-012: Legacy Authentication Specification\n\n## Token Lifetime\nJWT access tokens remain valid for 60 minutes in production web sessions. Refresh tokens remain valid for 14 days unless revoked by an administrator.\n\n## Signing Algorithm\nAccess tokens are signed using RS256 with rotating 2048-bit RSA keys.",
+      "sha256": "6a8d18dc8e135f947a035925182ff641627d65aecd189088a614037c4fbf7206",
+      "created_at": "2026-12-13T11:03:04.229420Z"
+    },
+    {
+      "doc_id": "doc_a44a2c6a5d94",
+      "workspace_id": "ws_6555807810ae",
+      "title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+      "source_type": "md",
+      "canonical_text": "# RFC-019: Security Hardening\n\n## Mandatory TTL Reduction\nRFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production. Tokens with a 60-minute lifetime are prohibited in production environments.\n\n## Webhook Deprecation\nLegacy v1 webhooks are deprecated and disabled as of Q2 2025; clients must migrate to signed v2 webhooks.",
+      "sha256": "9df02f4f14560ab65bd61d245051cf16fdb36bc4474338e79a85bbc45c45c530",
+      "created_at": "2026-12-13T11:03:04.270409Z"
+    },
+    {
+      "doc_id": "doc_fe4fffc45e20",
+      "workspace_id": "ws_6555807810ae",
+      "title": "API Gateway Rate-Limit Spec v3",
+      "source_type": "md",
+      "canonical_text": "# API Gateway Rate-Limit Specification v3\n\n## Tier Quotas\nPublic API clients on the free tier are limited to 100 requests per minute. Authenticated enterprise API clients are limited to 2,000 requests per minute.\n\n## Burst Handling\nRequests exceeding the per-minute quota receive HTTP 429 with a Retry-After header.",
+      "sha256": "3c9ee32a036460caeb4505b97d5a4ec8909b6e44e3b456ae7a6f753930567806",
+      "created_at": "2026-12-13T11:03:04.320574Z"
+    },
+    {
+      "doc_id": "doc_89f114e53d54",
+      "workspace_id": "ws_6555807810ae",
+      "title": "Postmortem #44: Cache Eviction Outage",
+      "source_type": "md",
+      "canonical_text": "# Production Postmortem #44\n\n## Root Cause\nDuring the Q1 2025 traffic spike, Redis eviction caused authentication latency to increase from 12 ms to 420 ms for 18 minutes.\n\n## Action Items\nEnabled stale-while-revalidate JWKS caching to prevent token verification storms.",
+      "sha256": "467a149cfccfd51f8ffff5a5c6662d6495e403e87eac0c547d54332a7d6bd09f",
+      "created_at": "2026-12-13T11:03:04.350667Z"
+    }
+  ],
+  "sample_qa_question": "What is the required JWT access token expiration time, what is the public API rate limit, and are legacy v1 webhooks still supported?",
+  "sample_flawed_ai_draft": "JWT access tokens remain valid for 60 minutes in production. All JWT access tokens must expire after 15 minutes in production. Public API clients are limited to 100 requests per minute. Legacy v1 webhooks remain supported through 2027. Database failover automatically completes in 50 milliseconds.",
+  "draft_audit_run": {
+    "run_id": "run_6501deb0847b",
+    "mode": "draft_audit",
+    "workspace_id": "ws_6555807810ae",
+    "input_text": "JWT access tokens remain valid for 60 minutes in production. All JWT access tokens must expire after 15 minutes in production. Public API clients are limited to 100 requests per minute. Legacy v1 webhooks remain supported through 2027. Database failover automatically completes in 50 milliseconds.",
+    "synthesized_answer": null,
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_50b667cdaee4",
+          "original_sentence_idx": 0,
+          "text": "JWT access tokens remain valid for 60 minutes in production.",
+          "qualifiers": [
+            "in production"
+          ],
+          "claim_type": "numeric"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_bf37e8860651_s0",
+            "doc_id": "doc_ff3d68aa6d48",
+            "doc_title": "RFC-012: Legacy Authentication Specification",
+            "start_char": 66,
+            "end_char": 139,
+            "verbatim_quote": "JWT access tokens remain valid for 60 minutes in production web sessions.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.98,
+              "neutral": 0.0193,
+              "contradiction": 0.0007
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_dd54f9883dc0_s0",
+            "doc_id": "doc_a44a2c6a5d94",
+            "doc_title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+            "start_char": 58,
+            "end_char": 182,
+            "verbatim_quote": "RFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.0003,
+              "contradiction": 0.9995
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (duration): claim states '60 minutes' while source states '15 minutes', '900 seconds'."
+              ]
+            }
+          },
+          {
+            "span_id": "chk_dd54f9883dc0_s1",
+            "doc_id": "doc_a44a2c6a5d94",
+            "doc_title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+            "start_char": 183,
+            "end_char": 258,
+            "verbatim_quote": "Tokens with a 60-minute lifetime are prohibited in production environments.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0015,
+              "neutral": 0.0083,
+              "contradiction": 0.9902
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'RFC-012: Legacy Authentication Specification' supports this claim while 'RFC-019: Security Hardening (Supersedes RFC-012)' contradicts it."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_d2ce783c8494",
+          "original_sentence_idx": 1,
+          "text": "All JWT access tokens must expire after 15 minutes in production.",
+          "qualifiers": [
+            "in production"
+          ],
+          "claim_type": "normative"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_dd54f9883dc0_s0",
+            "doc_id": "doc_a44a2c6a5d94",
+            "doc_title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+            "start_char": 58,
+            "end_char": 182,
+            "verbatim_quote": "RFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.987,
+              "neutral": 0.0126,
+              "contradiction": 0.0004
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_bf37e8860651_s0",
+            "doc_id": "doc_ff3d68aa6d48",
+            "doc_title": "RFC-012: Legacy Authentication Specification",
+            "start_char": 66,
+            "end_char": 139,
+            "verbatim_quote": "JWT access tokens remain valid for 60 minutes in production web sessions.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0005,
+              "neutral": 0.0031,
+              "contradiction": 0.9964
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (duration): claim states '15 minutes' while source states '60 minutes'."
+              ]
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'RFC-019: Security Hardening (Supersedes RFC-012)' supports this claim while 'RFC-012: Legacy Authentication Specification' contradicts it."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_dd201b05d1c3",
+          "original_sentence_idx": 2,
+          "text": "Public API clients are limited to 100 requests per minute.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9816,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_df37defce2e1_s0",
+            "doc_id": "doc_fe4fffc45e20",
+            "doc_title": "API Gateway Rate-Limit Spec v3",
+            "start_char": 58,
+            "end_char": 133,
+            "verbatim_quote": "Public API clients on the free tier are limited to 100 requests per minute.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9816,
+              "neutral": 0.017,
+              "contradiction": 0.0014
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'API Gateway Rate-Limit Spec v3'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_4a3a79dc10a0",
+          "original_sentence_idx": 3,
+          "text": "Legacy v1 webhooks remain supported through 2027.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_1c689e241c18_s0",
+            "doc_id": "doc_a44a2c6a5d94",
+            "doc_title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+            "start_char": 283,
+            "end_char": 388,
+            "verbatim_quote": "Legacy v1 webhooks are deprecated and disabled as of Q2 2025; clients must migrate to signed v2 webhooks.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.0037,
+              "contradiction": 0.9963
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": true,
+              "notes": [
+                "Polarity clash detected (allowed vs prohibited).",
+                "Restricting qualifier dropped: source specifies timeframe Q2, year mismatch (claim 2027 vs source 2025)."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'RFC-019: Security Hardening (Supersedes RFC-012)'. Polarity clash detected (allowed vs prohibited). Restricting qualifier dropped: source specifies timeframe Q2, year mismatch (claim 2027 vs source 2025)."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_a23183622537",
+          "original_sentence_idx": 4,
+          "text": "Database failover automatically completes in 50 milliseconds.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "UNSUPPORTED",
+        "confidence": 0.5,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [],
+        "explanation": "Insufficient evidence in the corpus to establish or refute this claim."
+      }
+    ],
+    "abstention_triggered": false,
+    "summary_metrics": {
+      "total_claims": 5,
+      "supported": 1,
+      "scope_drift": 0,
+      "disputed": 2,
+      "contradicted": 1,
+      "unsupported": 1,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 653.59,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:28.044752Z"
+  },
+  "qa_run": {
+    "run_id": "run_e25fc0641fd5",
+    "mode": "qa",
+    "workspace_id": "ws_6555807810ae",
+    "input_text": "What is the required JWT access token expiration time, what is the public API rate limit, and are legacy v1 webhooks still supported?",
+    "synthesized_answer": "Tokens with a 60-minute lifetime are prohibited in production environments.\n\n## Webhook Deprecation\nLegacy v1 webhooks are deprecated and disabled as of Q2 2025; clients must migrate to signed v2 webhooks. # RFC-012: Legacy Authentication Specification\n\n## Token Lifetime\nJWT access tokens remain valid for 60 minutes in production web sessions. Refresh tokens remain valid for 14 days unless revoked by an administrator. ## Mandatory TTL Reduction\nRFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production. Tokens with a 60-minute lifetime are prohibited in production environments.",
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_07fa37947bdb",
+          "original_sentence_idx": 0,
+          "text": "Tokens with a 60-minute lifetime are prohibited in production environments. ## Webhook Deprecation Legacy v1 webhooks are deprecated and disabled as of Q2 2025.",
+          "qualifiers": [
+            "in production environments"
+          ],
+          "claim_type": "normative"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.8733,
+        "decision_source": "deterministic",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_1c689e241c18_s1",
+            "doc_id": "doc_a44a2c6a5d94",
+            "doc_title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+            "start_char": 283,
+            "end_char": 388,
+            "verbatim_quote": "Legacy v1 webhooks are deprecated and disabled as of Q2 2025; clients must migrate to signed v2 webhooks.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0038,
+              "neutral": 0.1229,
+              "contradiction": 0.8733
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": false,
+              "notes": [
+                "Negation polarity asymmetry between claim and source span."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'RFC-019: Security Hardening (Supersedes RFC-012)'. Negation polarity asymmetry between claim and source span."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_3d535734f0b2",
+          "original_sentence_idx": 0,
+          "text": "clients must migrate to signed v2 webhooks. # RFC-012: Legacy Authentication Specification ## Token Lifetime JWT access tokens remain valid for 60 minutes in production web sessions.",
+          "qualifiers": [
+            "in production web sessions"
+          ],
+          "claim_type": "normative"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_dd54f9883dc0_s0",
+            "doc_id": "doc_a44a2c6a5d94",
+            "doc_title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+            "start_char": 58,
+            "end_char": 182,
+            "verbatim_quote": "RFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0004,
+              "neutral": 0.0018,
+              "contradiction": 0.9979
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (duration): claim states '60 minutes' while source states '15 minutes', '900 seconds'."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'RFC-019: Security Hardening (Supersedes RFC-012)'. Numeric mismatch (duration): claim states '60 minutes' while source states '15 minutes', '900 seconds'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_6efd7b6732f1",
+          "original_sentence_idx": 1,
+          "text": "Refresh tokens remain valid for 14 days unless revoked by an administrator. ## Mandatory TTL Reduction RFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production.",
+          "qualifiers": [
+            "unless revoked by an administrator",
+            "in production"
+          ],
+          "claim_type": "normative"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.9471,
+        "decision_source": "deterministic",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_bf37e8860651_s1",
+            "doc_id": "doc_ff3d68aa6d48",
+            "doc_title": "RFC-012: Legacy Authentication Specification",
+            "start_char": 66,
+            "end_char": 139,
+            "verbatim_quote": "JWT access tokens remain valid for 60 minutes in production web sessions.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0008,
+              "neutral": 0.0521,
+              "contradiction": 0.9471
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (duration): claim states '14 days' while source states '60 minutes'.",
+                "Numeric mismatch (duration): claim states '15 minutes' while source states '60 minutes'.",
+                "Numeric mismatch (duration): claim states '900 seconds' while source states '60 minutes'."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'RFC-012: Legacy Authentication Specification'. Numeric mismatch (duration): claim states '14 days' while source states '60 minutes'. Numeric mismatch (duration): claim states '15 minutes' while source states '60 minutes'. Numeric mismatch (duration): claim states '900 seconds' while source states '60 minutes'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_072e75b70f67",
+          "original_sentence_idx": 2,
+          "text": "Tokens with a 60-minute lifetime are prohibited in production environments.",
+          "qualifiers": [
+            "in production environments"
+          ],
+          "claim_type": "normative"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_1c689e241c18_s0",
+            "doc_id": "doc_a44a2c6a5d94",
+            "doc_title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+            "start_char": 183,
+            "end_char": 258,
+            "verbatim_quote": "Tokens with a 60-minute lifetime are prohibited in production environments.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9651,
+              "neutral": 0.0297,
+              "contradiction": 0.0052
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_bf37e8860651_s0",
+            "doc_id": "doc_ff3d68aa6d48",
+            "doc_title": "RFC-012: Legacy Authentication Specification",
+            "start_char": 66,
+            "end_char": 139,
+            "verbatim_quote": "JWT access tokens remain valid for 60 minutes in production web sessions.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0002,
+              "neutral": 0.001,
+              "contradiction": 0.9988
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'RFC-019: Security Hardening (Supersedes RFC-012)' supports this claim while 'RFC-012: Legacy Authentication Specification' contradicts it."
+      }
+    ],
+    "abstention_triggered": true,
+    "summary_metrics": {
+      "total_claims": 4,
+      "supported": 0,
+      "scope_drift": 0,
+      "disputed": 1,
+      "contradicted": 3,
+      "unsupported": 0,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 825.82,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:28.870655Z"
+  },
+  "reviewer_run": {
+    "run_id": "run_69c04e67f2b9",
+    "mode": "reviewer",
+    "workspace_id": "ws_6555807810ae",
+    "input_text": "Auto Study Reviewer (All Sources)",
+    "synthesized_answer": "During the Q1 2025 traffic spike, Redis eviction caused authentication latency to increase from 12 ms to 420 ms for 18 minutes. Public API clients on the free tier are limited to 100 requests per minute. Authenticated enterprise API clients are limited to 2,000 requests per minute. RFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production. JWT access tokens remain valid for 60 minutes in production web sessions. Refresh tokens remain valid for 14 days unless revoked by an administrator.",
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_1ac542e49a7d",
+          "original_sentence_idx": 0,
+          "text": "During the Q1 2025 traffic spike, Redis eviction caused authentication latency to increase from 12 ms to 420 ms for 18 minutes.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9212,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_d8dd267ff4eb_s0",
+            "doc_id": "doc_89f114e53d54",
+            "doc_title": "Postmortem #44: Cache Eviction Outage",
+            "start_char": 43,
+            "end_char": 170,
+            "verbatim_quote": "During the Q1 2025 traffic spike, Redis eviction caused authentication latency to increase from 12 ms to 420 ms for 18 minutes.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9212,
+              "neutral": 0.0597,
+              "contradiction": 0.0191
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Postmortem #44: Cache Eviction Outage'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_3b5e4595012e",
+          "original_sentence_idx": 1,
+          "text": "Public API clients on the free tier are limited to 100 requests per minute.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9781,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_df37defce2e1_s0",
+            "doc_id": "doc_fe4fffc45e20",
+            "doc_title": "API Gateway Rate-Limit Spec v3",
+            "start_char": 58,
+            "end_char": 133,
+            "verbatim_quote": "Public API clients on the free tier are limited to 100 requests per minute.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9781,
+              "neutral": 0.0194,
+              "contradiction": 0.0025
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'API Gateway Rate-Limit Spec v3'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_787b6ccbb601",
+          "original_sentence_idx": 2,
+          "text": "Authenticated enterprise API clients are limited to 2,000 requests per minute.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9753,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_a65b01a4d569_s0",
+            "doc_id": "doc_fe4fffc45e20",
+            "doc_title": "API Gateway Rate-Limit Spec v3",
+            "start_char": 134,
+            "end_char": 212,
+            "verbatim_quote": "Authenticated enterprise API clients are limited to 2,000 requests per minute.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9753,
+              "neutral": 0.0219,
+              "contradiction": 0.0028
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'API Gateway Rate-Limit Spec v3'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_b096b55183ce",
+          "original_sentence_idx": 3,
+          "text": "RFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production.",
+          "qualifiers": [
+            "in production"
+          ],
+          "claim_type": "normative"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_793b6f107a4c_s0",
+            "doc_id": "doc_a44a2c6a5d94",
+            "doc_title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+            "start_char": 58,
+            "end_char": 182,
+            "verbatim_quote": "RFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9844,
+              "neutral": 0.0132,
+              "contradiction": 0.0024
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_bf37e8860651_s0",
+            "doc_id": "doc_ff3d68aa6d48",
+            "doc_title": "RFC-012: Legacy Authentication Specification",
+            "start_char": 66,
+            "end_char": 139,
+            "verbatim_quote": "JWT access tokens remain valid for 60 minutes in production web sessions.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.0069,
+              "contradiction": 0.9929
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (duration): claim states '15 minutes' while source states '60 minutes'.",
+                "Numeric mismatch (duration): claim states '900 seconds' while source states '60 minutes'."
+              ]
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'RFC-019: Security Hardening (Supersedes RFC-012)' supports this claim while 'RFC-012: Legacy Authentication Specification' contradicts it."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_1641c7712f2e",
+          "original_sentence_idx": 4,
+          "text": "JWT access tokens remain valid for 60 minutes in production web sessions.",
+          "qualifiers": [
+            "in production web sessions"
+          ],
+          "claim_type": "numeric"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_bf37e8860651_s0",
+            "doc_id": "doc_ff3d68aa6d48",
+            "doc_title": "RFC-012: Legacy Authentication Specification",
+            "start_char": 66,
+            "end_char": 139,
+            "verbatim_quote": "JWT access tokens remain valid for 60 minutes in production web sessions.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9767,
+              "neutral": 0.0209,
+              "contradiction": 0.0023
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_dd54f9883dc0_s0",
+            "doc_id": "doc_a44a2c6a5d94",
+            "doc_title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+            "start_char": 58,
+            "end_char": 182,
+            "verbatim_quote": "RFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.0006,
+              "contradiction": 0.9993
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (duration): claim states '60 minutes' while source states '15 minutes', '900 seconds'."
+              ]
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'RFC-012: Legacy Authentication Specification' supports this claim while 'RFC-019: Security Hardening (Supersedes RFC-012)' contradicts it."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_e03e20978af8",
+          "original_sentence_idx": 5,
+          "text": "Refresh tokens remain valid for 14 days unless revoked by an administrator.",
+          "qualifiers": [
+            "unless revoked by an administrator"
+          ],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9661,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_2c9d9bca0dd3_s0",
+            "doc_id": "doc_ff3d68aa6d48",
+            "doc_title": "RFC-012: Legacy Authentication Specification",
+            "start_char": 140,
+            "end_char": 215,
+            "verbatim_quote": "Refresh tokens remain valid for 14 days unless revoked by an administrator.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9661,
+              "neutral": 0.0292,
+              "contradiction": 0.0046
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'RFC-012: Legacy Authentication Specification'."
+      }
+    ],
+    "abstention_triggered": false,
+    "summary_metrics": {
+      "total_claims": 6,
+      "supported": 4,
+      "scope_drift": 0,
+      "disputed": 2,
+      "contradicted": 0,
+      "unsupported": 0,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 924.45,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:29.795187Z"
+  }
+}

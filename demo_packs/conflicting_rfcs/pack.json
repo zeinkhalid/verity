@@ -1,0 +1,30 @@
+{
+  "pack_id": "conflicting_rfcs",
+  "name": "Conflicting Technical RFCs & Migration Notes",
+  "domain": "Software Architecture & Security Specs",
+  "description": "Four engineering RFCs and postmortem notes with superseded JWT token TTLs, conflicting rate limits, and unit/threshold traps.",
+  "sample_qa_question": "What is the required JWT access token expiration time, what is the public API rate limit, and are legacy v1 webhooks still supported?",
+  "sample_flawed_ai_draft": "JWT access tokens remain valid for 60 minutes in production. All JWT access tokens must expire after 15 minutes in production. Public API clients are limited to 100 requests per minute. Legacy v1 webhooks remain supported through 2027. Database failover automatically completes in 50 milliseconds.",
+  "documents": [
+    {
+      "title": "RFC-012: Legacy Authentication Specification",
+      "source_type": "md",
+      "content": "# RFC-012: Legacy Authentication Specification\n\n## Token Lifetime\nJWT access tokens remain valid for 60 minutes in production web sessions. Refresh tokens remain valid for 14 days unless revoked by an administrator.\n\n## Signing Algorithm\nAccess tokens are signed using RS256 with rotating 2048-bit RSA keys."
+    },
+    {
+      "title": "RFC-019: Security Hardening (Supersedes RFC-012)",
+      "source_type": "md",
+      "content": "# RFC-019: Security Hardening\n\n## Mandatory TTL Reduction\nRFC-019 supersedes RFC-012 and mandates that all JWT access tokens must expire after 15 minutes (900 seconds) in production. Tokens with a 60-minute lifetime are prohibited in production environments.\n\n## Webhook Deprecation\nLegacy v1 webhooks are deprecated and disabled as of Q2 2025; clients must migrate to signed v2 webhooks."
+    },
+    {
+      "title": "API Gateway Rate-Limit Spec v3",
+      "source_type": "md",
+      "content": "# API Gateway Rate-Limit Specification v3\n\n## Tier Quotas\nPublic API clients on the free tier are limited to 100 requests per minute. Authenticated enterprise API clients are limited to 2,000 requests per minute.\n\n## Burst Handling\nRequests exceeding the per-minute quota receive HTTP 429 with a Retry-After header."
+    },
+    {
+      "title": "Postmortem #44: Cache Eviction Outage",
+      "source_type": "md",
+      "content": "# Production Postmortem #44\n\n## Root Cause\nDuring the Q1 2025 traffic spike, Redis eviction caused authentication latency to increase from 12 ms to 420 ms for 18 minutes.\n\n## Action Items\nEnabled stale-while-revalidate JWKS caching to prevent token verification storms."
+    }
+  ]
+}

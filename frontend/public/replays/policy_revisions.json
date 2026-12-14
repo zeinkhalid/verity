@@ -1,0 +1,649 @@
+{
+  "pack_id": "policy_revisions",
+  "workspace": {
+    "workspace_id": "ws_ef51948aa9fb",
+    "name": "Conflicting Product & Security Policy Revisions",
+    "description": "Four internal policy documents containing conflicting refund windows, enterprise overrides, and P0 security notification exceptions that standard RAG silently blends together.",
+    "created_at": "2026-12-13T11:03:04.570537Z"
+  },
+  "documents": [
+    {
+      "doc_id": "doc_5e7b12f97f9b",
+      "workspace_id": "ws_ef51948aa9fb",
+      "title": "Refund Policy v2.1",
+      "source_type": "md",
+      "canonical_text": "# Refund Policy v2.1\n\n## Standard Subscriptions\nStandard customers receive a 30-day refund window on monthly subscriptions from the initial invoice date. Refund requests must include the original invoice number and account email address. Approved refunds are returned to the original payment method within 7 business days.\n\n## Eligibility\nMonthly self-serve plans qualify for full refunds during the 30-day refund window provided usage remains under 1,000 API calls.",
+      "sha256": "2b3ee4b5d85daaec529d23cd2733867c7e8c09ffe68a6650d6086ba2381d4d05",
+      "created_at": "2026-12-13T11:03:04.582736Z"
+    },
+    {
+      "doc_id": "doc_1171ceeb2a6c",
+      "workspace_id": "ws_ef51948aa9fb",
+      "title": "Enterprise SLA Addendum",
+      "source_type": "md",
+      "canonical_text": "# Enterprise SLA Addendum\n\n## Refund Window Override\nAnnual enterprise contracts have a strict 14-day refund window instead of 30 days, overriding the standard 30-day refund policy. Custom onboarding fees are non-refundable once kickoff begins.\n\n## Support Escalation\nEnterprise accounts receive a dedicated technical account manager and 4-hour response time for P1 incidents.",
+      "sha256": "117157e9e0aa60b110d79288d135dbd42339bfaf6174dd8cb94afb658483128d",
+      "created_at": "2026-12-13T11:03:04.629680Z"
+    },
+    {
+      "doc_id": "doc_6440839c34e1",
+      "workspace_id": "ws_ef51948aa9fb",
+      "title": "Security Incident SOP",
+      "source_type": "md",
+      "canonical_text": "# Security Incident Response SOP\n\n## Breach Notification Windows\nP0 security breaches require customer notification within 24 hours of confirmation. Standard P2 security incidents require customer notification within 72 hours of confirmation.\n\n## Escalation Chain\nAll P0 security breaches must be reported to the Chief Information Security Officer within 1 hour of detection.",
+      "sha256": "1d55fc66c78be3361a4125e38d71b7890af5de532e04b27eb5827ffc99794ba9",
+      "created_at": "2026-12-13T11:03:04.664523Z"
+    },
+    {
+      "doc_id": "doc_4e7933f58a1d",
+      "workspace_id": "ws_ef51948aa9fb",
+      "title": "Q1 2025 Finance & Operations Memo",
+      "source_type": "md",
+      "canonical_text": "# Q1 2025 Finance & Operations Memo\n\n## Regional Growth\nEMEA revenue grew 12% in Q1 2025 driven by enterprise renewals. North America self-serve churn remained flat at 3.2% during Q1 2025.\n\n## Payment Methods\nEnterprise invoices are settled via ACH or wire transfer within 30 days of issue.",
+      "sha256": "a3dcea1a58d7d5bd5fdbde8e5000b23c7f0314c497b0e5e7d7cf025ab02800c7",
+      "created_at": "2026-12-13T11:03:04.700409Z"
+    }
+  ],
+  "sample_qa_question": "What is our refund window for customers, are onboarding fees refundable, and what is the security breach notification SLA?",
+  "sample_flawed_ai_draft": "All customers receive a 30-day refund window on subscriptions. Custom onboarding fees are refundable within 30 days of purchase. Security breaches require customer notification within 72 hours. EMEA revenue grew 12% in 2025. Customers also receive automatic crypto cashback on every renewal.",
+  "draft_audit_run": {
+    "run_id": "run_de33f7cd2ffe",
+    "mode": "draft_audit",
+    "workspace_id": "ws_ef51948aa9fb",
+    "input_text": "All customers receive a 30-day refund window on subscriptions. Custom onboarding fees are refundable within 30 days of purchase. Security breaches require customer notification within 72 hours. EMEA revenue grew 12% in 2025. Customers also receive automatic crypto cashback on every renewal.",
+    "synthesized_answer": null,
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_59c2852a0d36",
+          "original_sentence_idx": 0,
+          "text": "All customers receive a 30-day refund window on subscriptions.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_997f9b8dd12c_s0",
+            "doc_id": "doc_1171ceeb2a6c",
+            "doc_title": "Enterprise SLA Addendum",
+            "start_char": 53,
+            "end_char": 181,
+            "verbatim_quote": "Annual enterprise contracts have a strict 14-day refund window instead of 30 days, overriding the standard 30-day refund policy.",
+            "retrieval_channel": "counter",
+            "nli_scores": {
+              "entailment": 0.0005,
+              "neutral": 0.004,
+              "contradiction": 0.9956
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": true,
+              "notes": [
+                "Scope broadened & qualifier dropped: source specifies annual enterprise, enterprise."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'Enterprise SLA Addendum'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_58f1ab99c0c0",
+          "original_sentence_idx": 1,
+          "text": "Custom onboarding fees are refundable within 30 days of purchase.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_997f9b8dd12c_s0",
+            "doc_id": "doc_1171ceeb2a6c",
+            "doc_title": "Enterprise SLA Addendum",
+            "start_char": 182,
+            "end_char": 244,
+            "verbatim_quote": "Custom onboarding fees are non-refundable once kickoff begins.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0002,
+              "neutral": 0.0051,
+              "contradiction": 0.9948
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": false,
+              "notes": [
+                "Polarity clash detected (refundable vs non-refundable)."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'Enterprise SLA Addendum'. Polarity clash detected (refundable vs non-refundable)."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_40b068ce9645",
+          "original_sentence_idx": 2,
+          "text": "Security breaches require customer notification within 72 hours.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9822,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_9fa4977f3e39_s1",
+            "doc_id": "doc_6440839c34e1",
+            "doc_title": "Security Incident SOP",
+            "start_char": 149,
+            "end_char": 242,
+            "verbatim_quote": "Standard P2 security incidents require customer notification within 72 hours of confirmation.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9822,
+              "neutral": 0.0152,
+              "contradiction": 0.0026
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Security Incident SOP'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_b627adb1b363",
+          "original_sentence_idx": 3,
+          "text": "EMEA revenue grew 12% in 2025.",
+          "qualifiers": [
+            "in 2025"
+          ],
+          "claim_type": "numeric"
+        },
+        "verdict": "SCOPE_DRIFT",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_888fb85b6de9_s0",
+            "doc_id": "doc_4e7933f58a1d",
+            "doc_title": "Q1 2025 Finance & Operations Memo",
+            "start_char": 56,
+            "end_char": 119,
+            "verbatim_quote": "EMEA revenue grew 12% in Q1 2025 driven by enterprise renewals.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9929,
+              "neutral": 0.0066,
+              "contradiction": 0.0006
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": true,
+              "notes": [
+                "Restricting qualifier dropped: source specifies timeframe Q1, enterprise."
+              ]
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Core fact appears in 'Q1 2025 Finance & Operations Memo', but qualifiers were dropped. Restricting qualifier dropped: source specifies timeframe Q1, enterprise."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_ccd57921046c",
+          "original_sentence_idx": 4,
+          "text": "Customers also receive automatic crypto cashback on every renewal.",
+          "qualifiers": [],
+          "claim_type": "factual"
+        },
+        "verdict": "UNSUPPORTED",
+        "confidence": 0.9973,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [],
+        "explanation": "Insufficient evidence in the corpus to establish or refute this claim."
+      }
+    ],
+    "abstention_triggered": true,
+    "summary_metrics": {
+      "total_claims": 5,
+      "supported": 1,
+      "scope_drift": 1,
+      "disputed": 0,
+      "contradicted": 2,
+      "unsupported": 1,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 572.76,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:32.518313Z"
+  },
+  "qa_run": {
+    "run_id": "run_eb4fa650304e",
+    "mode": "qa",
+    "workspace_id": "ws_ef51948aa9fb",
+    "input_text": "What is our refund window for customers, are onboarding fees refundable, and what is the security breach notification SLA?",
+    "synthesized_answer": "Custom onboarding fees are non-refundable once kickoff begins.\n\n## Support Escalation\nEnterprise accounts receive a dedicated technical account manager and 4-hour response time for P1 incidents. ## Refund Window Override\nAnnual enterprise contracts have a strict 14-day refund window instead of 30 days, overriding the standard 30-day refund policy. Custom onboarding fees are non-refundable once kickoff begins. # Security Incident Response SOP\n\n## Breach Notification Windows\nP0 security breaches require customer notification within 24 hours of confirmation. Standard P2 security incidents require customer notification within 72 hours of confirmation.",
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_915bbec174fb",
+          "original_sentence_idx": 0,
+          "text": "Custom onboarding fees are non-refundable once kickoff begins. ## Support Escalation Enterprise accounts receive a dedicated technical account manager and 4-hour response time for P1 incidents. ## Refund Window Override Annual enterprise contracts have a strict 14-day refund window instead of 30 days, overriding the standard 30-day refund policy.",
+          "qualifiers": [
+            "for P1 incidents"
+          ],
+          "claim_type": "numeric"
+        },
+        "verdict": "UNSUPPORTED",
+        "confidence": 0.5,
+        "decision_source": "nli",
+        "supporting_spans": [],
+        "contradicting_spans": [],
+        "explanation": "Insufficient evidence in the corpus to establish or refute this claim."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_9e5b6daa0d21",
+          "original_sentence_idx": 1,
+          "text": "Custom onboarding fees are non-refundable once kickoff begins. # Security Incident Response SOP ## Breach Notification Windows P0 security breaches require customer notification within 24 hours of confirmation.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "CONTRADICTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_9fa4977f3e39_s1",
+            "doc_id": "doc_6440839c34e1",
+            "doc_title": "Security Incident SOP",
+            "start_char": 149,
+            "end_char": 242,
+            "verbatim_quote": "Standard P2 security incidents require customer notification within 72 hours of confirmation.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0003,
+              "neutral": 0.0079,
+              "contradiction": 0.9918
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": true,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (duration): claim states '24 hours' while source states '72 hours'.",
+                "Negation polarity asymmetry between claim and source span."
+              ]
+            }
+          }
+        ],
+        "explanation": "Contradicted by 'Security Incident SOP'. Numeric mismatch (duration): claim states '24 hours' while source states '72 hours'. Negation polarity asymmetry between claim and source span."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_289faeaaf48e",
+          "original_sentence_idx": 2,
+          "text": "Standard P2 security incidents require customer notification within 72 hours of confirmation.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9792,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_812867c057be_s0",
+            "doc_id": "doc_6440839c34e1",
+            "doc_title": "Security Incident SOP",
+            "start_char": 149,
+            "end_char": 242,
+            "verbatim_quote": "Standard P2 security incidents require customer notification within 72 hours of confirmation.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9792,
+              "neutral": 0.0187,
+              "contradiction": 0.002
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Security Incident SOP'."
+      }
+    ],
+    "abstention_triggered": true,
+    "summary_metrics": {
+      "total_claims": 3,
+      "supported": 1,
+      "scope_drift": 0,
+      "disputed": 0,
+      "contradicted": 1,
+      "unsupported": 1,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 775.89,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:33.294295Z"
+  },
+  "reviewer_run": {
+    "run_id": "run_e8ab2fe9c33d",
+    "mode": "reviewer",
+    "workspace_id": "ws_ef51948aa9fb",
+    "input_text": "Auto Study Reviewer (All Sources)",
+    "synthesized_answer": "EMEA revenue grew 12% in Q1 2025 driven by enterprise renewals. North America self-serve churn remained flat at 3.2% during Q1 2025. P0 security breaches require customer notification within 24 hours of confirmation. Standard P2 security incidents require customer notification within 72 hours of confirmation. Annual enterprise contracts have a strict 14-day refund window instead of 30 days, overriding the standard 30-day refund policy. Standard customers receive a 30-day refund window on monthly subscriptions from the initial invoice date.",
+    "claims": [
+      {
+        "claim": {
+          "claim_id": "clm_60f5cad4da96",
+          "original_sentence_idx": 0,
+          "text": "EMEA revenue grew 12% in Q1 2025 driven by enterprise renewals.",
+          "qualifiers": [
+            "in Q1 2025 driven by enterprise renewals"
+          ],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9888,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_888fb85b6de9_s0",
+            "doc_id": "doc_4e7933f58a1d",
+            "doc_title": "Q1 2025 Finance & Operations Memo",
+            "start_char": 56,
+            "end_char": 119,
+            "verbatim_quote": "EMEA revenue grew 12% in Q1 2025 driven by enterprise renewals.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9888,
+              "neutral": 0.0104,
+              "contradiction": 0.0008
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Q1 2025 Finance & Operations Memo'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_48815ee9f2bb",
+          "original_sentence_idx": 1,
+          "text": "North America self-serve churn remained flat at 3.2% during Q1 2025.",
+          "qualifiers": [
+            "during Q1 2025"
+          ],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9876,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_6906092dd399_s0",
+            "doc_id": "doc_4e7933f58a1d",
+            "doc_title": "Q1 2025 Finance & Operations Memo",
+            "start_char": 120,
+            "end_char": 188,
+            "verbatim_quote": "North America self-serve churn remained flat at 3.2% during Q1 2025.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9876,
+              "neutral": 0.011,
+              "contradiction": 0.0014
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Q1 2025 Finance & Operations Memo'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_ff8b25acbe04",
+          "original_sentence_idx": 2,
+          "text": "P0 security breaches require customer notification within 24 hours of confirmation.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9868,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_9fa4977f3e39_s0",
+            "doc_id": "doc_6440839c34e1",
+            "doc_title": "Security Incident SOP",
+            "start_char": 65,
+            "end_char": 148,
+            "verbatim_quote": "P0 security breaches require customer notification within 24 hours of confirmation.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9868,
+              "neutral": 0.0122,
+              "contradiction": 0.001
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Security Incident SOP'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_43bc650cd9e0",
+          "original_sentence_idx": 3,
+          "text": "Standard P2 security incidents require customer notification within 72 hours of confirmation.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.984,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_812867c057be_s0",
+            "doc_id": "doc_6440839c34e1",
+            "doc_title": "Security Incident SOP",
+            "start_char": 149,
+            "end_char": 242,
+            "verbatim_quote": "Standard P2 security incidents require customer notification within 72 hours of confirmation.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.984,
+              "neutral": 0.0143,
+              "contradiction": 0.0016
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Security Incident SOP'."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_aaaa3c49ca1c",
+          "original_sentence_idx": 4,
+          "text": "Annual enterprise contracts have a strict 14-day refund window instead of 30 days, overriding the standard 30-day refund policy.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "DISPUTED",
+        "confidence": 0.99,
+        "decision_source": "deterministic",
+        "supporting_spans": [
+          {
+            "span_id": "chk_0d9c151e4d60_s0",
+            "doc_id": "doc_1171ceeb2a6c",
+            "doc_title": "Enterprise SLA Addendum",
+            "start_char": 53,
+            "end_char": 181,
+            "verbatim_quote": "Annual enterprise contracts have a strict 14-day refund window instead of 30 days, overriding the standard 30-day refund policy.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9544,
+              "neutral": 0.0371,
+              "contradiction": 0.0085
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [
+          {
+            "span_id": "chk_952ee414c160_s0",
+            "doc_id": "doc_5e7b12f97f9b",
+            "doc_title": "Refund Policy v2.1",
+            "start_char": 48,
+            "end_char": 153,
+            "verbatim_quote": "Standard customers receive a 30-day refund window on monthly subscriptions from the initial invoice date.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.0001,
+              "neutral": 0.0031,
+              "contradiction": 0.9968
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": true,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": [
+                "Numeric mismatch (duration): claim states '14-day' while source states '30-day'."
+              ]
+            }
+          }
+        ],
+        "explanation": "Corpus conflict: 'Enterprise SLA Addendum' supports this claim while 'Refund Policy v2.1' contradicts it."
+      },
+      {
+        "claim": {
+          "claim_id": "clm_aacf1c009603",
+          "original_sentence_idx": 5,
+          "text": "Standard customers receive a 30-day refund window on monthly subscriptions from the initial invoice date.",
+          "qualifiers": [],
+          "claim_type": "numeric"
+        },
+        "verdict": "SUPPORTED",
+        "confidence": 0.9608,
+        "decision_source": "nli",
+        "supporting_spans": [
+          {
+            "span_id": "chk_952ee414c160_s0",
+            "doc_id": "doc_5e7b12f97f9b",
+            "doc_title": "Refund Policy v2.1",
+            "start_char": 48,
+            "end_char": 153,
+            "verbatim_quote": "Standard customers receive a 30-day refund window on monthly subscriptions from the initial invoice date.",
+            "retrieval_channel": "support",
+            "nli_scores": {
+              "entailment": 0.9608,
+              "neutral": 0.0326,
+              "contradiction": 0.0066
+            },
+            "deterministic_flags": {
+              "offset_verified": true,
+              "numeric_mismatch": false,
+              "unit_mismatch": false,
+              "negation_clash": false,
+              "qualifier_dropped": false,
+              "notes": []
+            }
+          }
+        ],
+        "contradicting_spans": [],
+        "explanation": "Supported by verified verbatim evidence in 'Refund Policy v2.1'."
+      }
+    ],
+    "abstention_triggered": false,
+    "summary_metrics": {
+      "total_claims": 6,
+      "supported": 5,
+      "scope_drift": 0,
+      "disputed": 1,
+      "contradicted": 0,
+      "unsupported": 0,
+      "escalation_count": 0,
+      "escalation_rate": 0.0,
+      "latency_ms": 700.99,
+      "nli_model": "Xenova/nli-deberta-v3-small",
+      "embedding_model": "BAAI/bge-small-en-v1.5"
+    },
+    "created_at": "2026-12-13T11:03:33.995359Z"
+  }
+}

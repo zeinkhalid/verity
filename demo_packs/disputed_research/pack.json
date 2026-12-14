@@ -1,0 +1,30 @@
+{
+  "pack_id": "disputed_research",
+  "name": "Disputed ML Pruning Research Excerpts",
+  "domain": "Scientific & ML Literature",
+  "description": "Four research study excerpts on neural pruning method 'SparseGate' with conflicting accuracy results across synthetic vs. out-of-domain benchmarks and dropped experimental qualifiers.",
+  "sample_qa_question": "Does SparseGate improve accuracy and reduce latency across benchmarks, and is it validated for clinical deployment?",
+  "sample_flawed_ai_draft": "SparseGate improves accuracy by 18% across all benchmarks. SparseGate reduces inference latency by 45% on edge GPUs. SparseGate consistently outperforms dense baselines on out-of-domain tasks. SparseGate has been approved for clinical hospital deployment. SparseGate requires zero calibration data during pruning.",
+  "documents": [
+    {
+      "title": "Paper A: SparseGate Synthetic Benchmark Study",
+      "source_type": "md",
+      "content": "# Paper A: SparseGate on Synthetic Benchmarks\n\n## Results\nOn synthetic reasoning benchmarks, SparseGate improves accuracy by 18% compared to magnitude pruning at 50% sparsity. All evaluations in Paper A were restricted to synthetic datasets generated from templates.\n\n## Calibration\nSparseGate requires 512 calibration samples to estimate layer sensitivity before pruning."
+    },
+    {
+      "title": "Paper B: Edge Inference Latency Analysis",
+      "source_type": "md",
+      "content": "# Paper B: Edge GPU Latency Profiling\n\n## Throughput & Latency\nSparseGate reduces inference latency by 45% on edge GPUs when structured 2:4 sparsity kernels are enabled. Without structured sparsity kernels, throughput degrades under heavy load unless caching is enabled.\n\n## Memory Footprint\nPeak VRAM consumption drops from 16 GB to 9.4 GB on 7B parameter models."
+    },
+    {
+      "title": "Paper C: Out-of-Domain Robustness Evaluation",
+      "source_type": "md",
+      "content": "# Paper C: Out-of-Domain Evaluation of SparseGate\n\n## Contradicting Findings\nContrary to earlier synthetic studies, SparseGate degrades accuracy by 4.2% on out-of-domain benchmarks and underperforms dense baselines on long-tail medical QA. SparseGate does not consistently outperform dense baselines on out-of-domain tasks.\n\n## Failure Analysis\nPruning attention heads above 40% sparsity causes sharp drops in rare-entity recall."
+    },
+    {
+      "title": "Paper D: Safety & Clinical Readiness Audit",
+      "source_type": "md",
+      "content": "# Paper D: Clinical Deployment Readiness Review\n\n## Regulatory Status\nSparseGate is evaluated only in vitro on retrospective datasets and is prohibited from unsupervised clinical hospital deployment. Further prospective clinical trials are required before any hospital approval."
+    }
+  ]
+}
