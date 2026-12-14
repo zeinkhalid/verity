@@ -47,6 +47,7 @@ import { FlashcardsPane } from "@/components/FlashcardsPane";
 import { PracticeQuizPane } from "@/components/PracticeQuizPane";
 import { SourceReaderPane } from "@/components/SourceReaderPane";
 import { VERDICT_META, VerdictBadge } from "@/components/VerdictBadge";
+import { VeritySplash } from "@/components/VeritySplash";
 import { VerityWordmark } from "@/components/VerityWordmark";
 import { WritingStudioView } from "@/components/WritingStudioPane";
 import { exportStudySheetMarkdown, printStudySheetPdf } from "@/lib/export";
@@ -137,6 +138,8 @@ function formatDocMeta(chars: number, sourceType: SourceType): string {
 export default function VerityStudyWorkspace() {
   const [backendOnline, setBackendOnline] = useState<boolean>(false);
   const [authChecked, setAuthChecked] = useState<boolean>(false);
+  const [introReady, setIntroReady] = useState<boolean>(false);
+  const [splashHidden, setSplashHidden] = useState<boolean>(false);
   const [currentUser, setCurrentUser] = useState<UserPublic | null>(null);
 
   const [activeTab, setActiveTab] = useState<StudyTab>("ask");
@@ -232,6 +235,19 @@ export default function VerityStudyWorkspace() {
       }
     }
   }
+
+  useEffect(() => {
+    const introTimer = setTimeout(() => setIntroReady(true), 1350);
+    return () => clearTimeout(introTimer);
+  }, []);
+
+  const splashExiting = authChecked && introReady;
+
+  useEffect(() => {
+    if (!splashExiting) return;
+    const hideTimer = setTimeout(() => setSplashHidden(true), 520);
+    return () => clearTimeout(hideTimer);
+  }, [splashExiting]);
 
   useEffect(() => {
     let mounted = true;
@@ -548,24 +564,24 @@ export default function VerityStudyWorkspace() {
     [activeTab]
   );
 
-  // Auth Gate (wait quietly while waking remote server on first load)
+  // Auth Gate with smooth handwritten intro overlay
   if (!authChecked) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-canvas px-6 text-center space-y-4">
-        <VerityWordmark size="lg" />
-        <div className="flex items-center gap-2 font-body text-body-sm text-ink-secondary">
-          <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
-          <span>Connecting to workspace server...</span>
-        </div>
-        <p className="font-body text-[12px] text-ink-muted max-w-xs">
-          First load on free cloud hosting can take up to 50 seconds while the server wakes up.
-        </p>
-      </div>
-    );
+    return <VeritySplash exiting={false} />;
   }
 
   if (backendOnline && !currentUser) {
-    return <AuthScreen onAuthenticated={handleAuthenticated} />;
+    return (
+      <>
+        {!splashHidden && <VeritySplash exiting={splashExiting} />}
+        <div
+          className={`transition-all duration-500 ease-spring ${
+            splashExiting ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
+          }`}
+        >
+          <AuthScreen onAuthenticated={handleAuthenticated} />
+        </div>
+      </>
+    );
   }
 
   const displayedRun =
@@ -573,6 +589,7 @@ export default function VerityStudyWorkspace() {
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-canvas text-ink">
+      {!splashHidden && <VeritySplash exiting={splashExiting} />}
       {/* EDITORIAL TOP NAVIGATION BAR */}
       <header className="sticky top-0 z-30 h-14 shrink-0 bg-canvas/95 backdrop-blur-sm border-b border-border px-gutter-xl flex items-center justify-between gap-gutter-md">
         {/* Left: Editorial verity wordmark + active class */}

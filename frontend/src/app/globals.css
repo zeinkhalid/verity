@@ -124,6 +124,65 @@ body {
   animation: verityShimmer 1.5s ease-in-out infinite;
 }
 
+/* Handwritten editorial wordmark intro */
+@keyframes verityInkReveal {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes verityPenStroke {
+  0% {
+    stroke-dashoffset: 240;
+    opacity: 0.25;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes verityInkDot {
+  0%,
+  72% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.verity-ink-reveal {
+  animation: verityInkReveal 1050ms cubic-bezier(0.37, 0, 0.2, 1) both;
+}
+
+.verity-pen-stroke {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: verityPenStroke 950ms cubic-bezier(0.32, 0.04, 0.2, 1) 260ms forwards;
+}
+
+.verity-ink-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: verityInkDot 1250ms var(--ease-spring) both;
+}
+
 .ease-spring {
   transition-timing-function: var(--ease-spring);
 }
@@ -175,7 +234,12 @@ body {
   .animate-fade-up,
   .animate-pop-in,
   .animate-mark-pulse,
-  .verity-shimmer {
+  .verity-shimmer,
+  .verity-ink-reveal,
+  .verity-pen-stroke,
+  .verity-ink-dot {
     animation: none !important;
+    stroke-dashoffset: 0 !important;
+    clip-path: none !important;
   }
 }
