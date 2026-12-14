@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: verity-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install -e .
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: VERITY_LLM_PROVIDER
+        value: gemini
+      - key: VERITY_LLM_MODEL
+        value: gemini/gemini-2.5-flash
+      - key: VERITY_ESCALATION_MODEL
+        value: gemini/gemini-2.5-flash
+      # Lightweight mode keeps RAM well under Render's 512 MB free limit
+      - key: VERITY_EMBEDDING_BACKEND
+        value: hash
+      - key: VERITY_NLI_BACKEND
+        value: heuristic
+      - key: VERITY_CORS_ORIGIN_REGEX
+        value: "https://.*\\.vercel\\.app"
+      - key: VERITY_AUTH_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VERITY_GOOGLE_CLIENT_ID
+        sync: false

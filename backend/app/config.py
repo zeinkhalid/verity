@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # Optional Google Sign-In OAuth Client ID (free via Google Cloud Console)
     google_client_id: str = ""
 
+    # Production CORS (comma-separated explicit origins + optional regex for Vercel previews)
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    cors_origin_regex: str = r"https://.*\.vercel\.app"
+
     # Deterministic chunking & hybrid retrieval defaults
     chunk_target_chars: int = 700
     chunk_max_chars: int = 1200

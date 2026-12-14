@@ -153,9 +153,15 @@ def create_app(
         description="Evidence-first claim verification & contradiction auditing engine.",
     )
 
+    explicit_origins = [
+        origin.strip()
+        for origin in cfg.cors_origins.split(",")
+        if origin.strip()
+    ]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+        allow_origins=explicit_origins or ["http://localhost:3000", "http://127.0.0.1:3000"],
+        allow_origin_regex=cfg.cors_origin_regex.strip() or None,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

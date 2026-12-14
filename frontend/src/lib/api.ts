@@ -15,7 +15,7 @@ import type {
 } from "./types";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") || "http://localhost:8000";
 
 export const FORCED_REPLAY_MODE = process.env.NEXT_PUBLIC_REPLAY_MODE === "true";
 
@@ -101,8 +101,9 @@ export async function checkBackendHealth(): Promise<{
   if (FORCED_REPLAY_MODE) {
     return { online: false };
   }
+  const isRemote = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(API_BASE);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 1500);
+  const timer = setTimeout(() => controller.abort(), isRemote ? 25000 : 2000);
   try {
     const res = await fetch(`${API_BASE}/health`, { signal: controller.signal });
     if (!res.ok) return { online: false };
