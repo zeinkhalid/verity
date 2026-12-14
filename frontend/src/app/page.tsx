@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  API_BASE,
+  DISPLAY_API_TARGET,
   FORCED_REPLAY_MODE,
   checkBackendHealth,
   createLiveNote,
@@ -1042,7 +1042,9 @@ export default function VerityStudyWorkspace() {
                         </p>
                         <p className="font-body text-[12px] text-ink-secondary">
                           Trying API:{" "}
-                          <code className="font-mono text-ink break-all">{API_BASE}</code>
+                          <code className="font-mono text-ink break-all">
+                            {DISPLAY_API_TARGET}
+                          </code>
                         </p>
                         <button
                           type="button"

@@ -14,7 +14,10 @@ import type {
   WritingPolishResponse,
 } from "./types";
 
-export const API_BASE =
+// Route browser requests through same-origin Next.js rewrite (`/backend/*` -> Render/localhost)
+// so Brave Shields, Safari ITP, and strict CORS filters never block API calls.
+export const API_BASE = "/backend";
+export const DISPLAY_API_TARGET =
   process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") || "http://localhost:8000";
 
 export const FORCED_REPLAY_MODE = process.env.NEXT_PUBLIC_REPLAY_MODE === "true";
@@ -97,19 +100,24 @@ export async function checkBackendHealth(): Promise<{
   online: boolean;
   nliModel?: string;
   llmModel?: string;
+  error?: string;
 }> {
   if (FORCED_REPLAY_MODE) {
     return { online: false };
   }
-  const isRemote = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(API_BASE);
+  const isRemote = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(DISPLAY_API_TARGET);
   const timeoutMs = isRemote ? 65000 : 2500;
   const maxAttempts = isRemote ? 2 : 1;
+  let lastError = "Connection timed out";
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetch(`${API_BASE}/health`, { signal: controller.signal });
+      const res = await fetch(`${API_BASE}/health`, {
+        signal: controller.signal,
+        cache: "no-store",
+      });
       if (res.ok) {
         const data = await res.json();
         return {
@@ -118,8 +126,9 @@ export async function checkBackendHealth(): Promise<{
           llmModel: data.llm_model,
         };
       }
-    } catch {
-      // retry once on remote cold-start hiccup
+      lastError = `HTTP ${res.status}`;
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : "Network error";
     } finally {
       clearTimeout(timer);
     }
@@ -127,7 +136,7 @@ export async function checkBackendHealth(): Promise<{
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
-  return { online: false };
+  return { online: false, error: lastError };
 }
 
 // === Authentication API ===
