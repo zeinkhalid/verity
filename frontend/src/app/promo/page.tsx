@@ -11,7 +11,15 @@ import {
 import { VerityWordmark } from "@/components/VerityWordmark";
 import { PromoAudioEngine } from "@/lib/promoAudio";
 
+declare global {
+  interface Window {
+    __setPromoTime?: (sec: number) => void;
+    __promoReady?: boolean;
+  }
+}
+
 export default function VerityPromoPage() {
+  const [renderMode, setRenderMode] = useState<boolean>(false);
   const [aspect, setAspect] = useState<PromoAspect>("16:9");
   const [time, setTime] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(true);
@@ -30,6 +38,24 @@ export default function VerityPromoPage() {
 
   useEffect(() => {
     audioRef.current = new PromoAudioEngine();
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const reqAspect = params.get("aspect");
+      if (reqAspect === "9:16" || reqAspect === "16:9") {
+        setAspect(reqAspect);
+      }
+      if (params.get("render") === "1") {
+        setRenderMode(true);
+        setPlaying(false);
+        setCleanMode(true);
+        window.__setPromoTime = (sec: number) => {
+          const clamped = Math.max(0, Math.min(PROMO_DURATION, sec));
+          timeRef.current = clamped;
+          setTime(clamped);
+        };
+        window.__promoReady = true;
+      }
+    }
     return () => {
       audioRef.current?.dispose();
     };
@@ -150,13 +176,21 @@ export default function VerityPromoPage() {
       const stream = await navigator.mediaDevices.getDisplayMedia(displayOpts);
       streamRef.current = stream;
 
-      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-        ? "video/webm;codecs=vp9"
-        : "video/webm";
+      const mp4Preferred = [
+        "video/mp4;codecs=avc1.42E01E",
+        "video/mp4;codecs=avc1",
+        "video/mp4",
+      ].find((m) => MediaRecorder.isTypeSupported(m));
+      const mimeType =
+        mp4Preferred ||
+        (MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+          ? "video/webm;codecs=vp9"
+          : "video/webm");
+      const fileExt = mp4Preferred ? "mp4" : "webm";
       const chunks: BlobPart[] = [];
       const recorder = new MediaRecorder(stream, {
         mimeType,
-        videoBitsPerSecond: 8_000_000,
+        videoBitsPerSecond: 10_000_000,
       });
 
       recorder.ondataavailable = (ev) => {
@@ -169,7 +203,7 @@ export default function VerityPromoPage() {
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = `verity-promo-${aspect === "9:16" ? "9x16" : "16x9"}.webm`;
+          a.download = `verity-promo-${aspect === "9:16" ? "9x16" : "16x9"}.${fileExt}`;
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -202,6 +236,10 @@ export default function VerityPromoPage() {
   const activeScene =
     PROMO_SCENES.find((s) => time >= s.start && time < s.end) ??
     PROMO_SCENES[PROMO_SCENES.length - 1];
+
+  if (renderMode) {
+    return <PromoStage time={time} aspect={aspect} fullBleed />;
+  }
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
