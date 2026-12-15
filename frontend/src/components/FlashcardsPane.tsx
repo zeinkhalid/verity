@@ -27,13 +27,27 @@ export function FlashcardsPane({
 }: Props) {
   const [topic, setTopic] = useState<string>("");
   const [filterMode, setFilterMode] = useState<"all" | "learning">("all");
+  const [shuffleOrder, setShuffleOrder] = useState<string[] | null>(null);
   const [idx, setIdx] = useState<number>(0);
   const [flipped, setFlipped] = useState<boolean>(false);
 
   const visibleCards = useMemo(() => {
-    if (filterMode === "learning") return cards.filter((c) => !c.mastered);
-    return cards;
-  }, [cards, filterMode]);
+    const base = filterMode === "learning" ? cards.filter((c) => !c.mastered) : cards;
+    if (!shuffleOrder) return base;
+    const rank = new Map(shuffleOrder.map((id, pos) => [id, pos]));
+    return [...base].sort((a, b) => (rank.get(a.card_id) ?? 9999) - (rank.get(b.card_id) ?? 9999));
+  }, [cards, filterMode, shuffleOrder]);
+
+  function handleShuffle() {
+    const ids = cards.map((c) => c.card_id);
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+    setShuffleOrder(ids);
+    setIdx(0);
+    setFlipped(false);
+  }
 
   useEffect(() => {
     if (idx >= visibleCards.length) {
@@ -42,7 +56,10 @@ export function FlashcardsPane({
     setFlipped(false);
   }, [visibleCards.length, filterMode, idx]);
 
-  // Keyboard shortcuts: Space to flip, Left/Right arrows to move
+  const masteredCount = cards.filter((c) => c.mastered).length;
+  const activeCard = visibleCards[idx] ?? null;
+
+  // Keyboard shortcuts: Space to flip, Left/Right arrows to move, M to toggle Mastered
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -58,14 +75,14 @@ export function FlashcardsPane({
       } else if (e.key === "ArrowLeft") {
         setFlipped(false);
         setIdx((i) => Math.max(0, i - 1));
+      } else if (e.key.toLowerCase() === "m" && activeCard) {
+        e.preventDefault();
+        onToggleMastered(activeCard.card_id, !activeCard.mastered);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visibleCards.length]);
-
-  const masteredCount = cards.filter((c) => c.mastered).length;
-  const activeCard = visibleCards[idx] ?? null;
+  }, [visibleCards.length, activeCard, onToggleMastered]);
 
   if (!hasSources) {
     return (
@@ -147,6 +164,13 @@ export function FlashcardsPane({
                 </span>
                 <button
                   type="button"
+                  onClick={handleShuffle}
+                  className="px-2.5 py-0.5 rounded-full bg-surface border border-border font-label text-[11px] text-ink-secondary hover:text-ink hover:border-border-strong transition-colors"
+                >
+                  Shuffle
+                </button>
+                <button
+                  type="button"
                   onClick={() => exportFlashcardsAnkiCsv(workspaceName, cards)}
                   className="px-2.5 py-0.5 rounded-full bg-surface border border-border font-label text-[11px] text-sage hover:bg-sage-soft transition-colors"
                 >
@@ -215,11 +239,15 @@ export function FlashcardsPane({
                       {activeCard.front}
                     </p>
                     <p className="text-center font-body text-[12px] text-ink-muted">
-                      Click card or press{" "}
+                      Click or{" "}
                       <kbd className="font-mono bg-card px-1.5 py-0.5 rounded border border-border text-ink">
                         Space
                       </kbd>{" "}
-                      to flip
+                      flip ·{" "}
+                      <kbd className="font-mono bg-card px-1.5 py-0.5 rounded border border-border text-ink">
+                        M
+                      </kbd>{" "}
+                      master
                     </p>
                   </div>
 

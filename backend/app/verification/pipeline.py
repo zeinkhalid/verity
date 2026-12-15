@@ -102,13 +102,29 @@ def _focus_chunk_to_sentences(
     scored.sort(key=lambda item: (-item[0], item[1]))
     top = [item for item in scored[:max_sentences] if item[0] > 0.0] or scored[:1]
 
+    # When a claim synthesizes two adjacent sentences from the same paragraph
+    # (e.g., setup protocol + numeric result), also emit the exact-offset combined window
+    # so cross-sentence facts don't trigger false numeric/qualifier mismatches.
+    windows: list[tuple[int, int, str, str]] = [
+        (s_start, s_end, s_text, f"{cand.span.chunk_id}_s{idx}")
+        for idx, (_, s_start, s_end, s_text) in enumerate(top)
+    ]
+    if len(top) >= 2:
+        first_s, second_s = sorted(top[:2], key=lambda item: item[1])
+        gap = second_s[1] - first_s[2]
+        combined_len = second_s[2] - first_s[1]
+        if 0 <= gap <= 80 and combined_len <= 750:
+            w_start, w_end = first_s[1], second_s[2]
+            w_text = doc.canonical_text[w_start:w_end]
+            windows.append((w_start, w_end, w_text, f"{cand.span.chunk_id}_w0"))
+
     focused: list[DualCandidateSpan] = []
-    for idx, (_, s_start, s_end, s_text) in enumerate(top):
+    for s_start, s_end, s_text, span_id in windows:
         assert doc.canonical_text[s_start:s_end] == s_text
         focused.append(
             DualCandidateSpan(
                 span=RetrievedSpan(
-                    chunk_id=f"{cand.span.chunk_id}_s{idx}",
+                    chunk_id=span_id,
                     doc_id=cand.span.doc_id,
                     doc_title=cand.span.doc_title,
                     start_char=s_start,

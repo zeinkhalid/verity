@@ -62,6 +62,29 @@ const STUDY_TABS: { id: StudyTab; label: string }[] = [
   { id: "writing", label: "Writing" },
 ];
 
+const EXAM_QUICK_PROMPTS: { label: string; prompt: string }[] = [
+  {
+    label: "Most likely on exam",
+    prompt:
+      "What are the highest-yield exam concepts, definitions, mechanisms, and exact numbers I must memorize from these readings?",
+  },
+  {
+    label: "Find reading conflicts",
+    prompt:
+      "Where do my sources disagree or give different conditions/exceptions, and what explains the difference?",
+  },
+  {
+    label: "Explain simply",
+    prompt:
+      "Explain the hardest concepts and cause-and-effect mechanisms in these readings in clear, simple steps.",
+  },
+  {
+    label: "Key thresholds & rules",
+    prompt:
+      "List every critical number, timeframe, rule, and boundary condition from my readings so I don't mix them up on the exam.",
+  },
+];
+
 function TabIcon({ id, active }: { id: StudyTab; active: boolean }) {
   const cls = `w-3.5 h-3.5 shrink-0 transition-colors duration-state-change ${
     active ? "text-sage" : "text-ink-muted"
@@ -151,10 +174,11 @@ export default function VerityStudyWorkspace() {
   // Per-tab study state
   const [questionText, setQuestionText] = useState<string>("");
   const [reviewerTopic, setReviewerTopic] = useState<string>("");
-  const [qaRun, setQaRun] = useState<AuditRunArtifact | null>(null);
+  const [qaRuns, setQaRuns] = useState<AuditRunArtifact[]>([]);
   const [reviewerRun, setReviewerRun] = useState<AuditRunArtifact | null>(null);
   const [activeQuiz, setActiveQuiz] = useState<QuizSet | null>(null);
   const [flashcards, setFlashcards] = useState<FlashcardRecord[]>([]);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   // Right-pane Source Reader sync
   const [selectedClaim, setSelectedClaim] = useState<ClaimVerdict | null>(null);
@@ -202,9 +226,9 @@ export default function VerityStudyWorkspace() {
       setActiveQuiz(quizzes[0] ?? null);
       setFlashcards(cards);
 
-      const latestQa = runs.find((r) => r.mode === "qa") ?? null;
+      const qaHistory = runs.filter((r) => r.mode === "qa").reverse();
       const latestRev = runs.find((r) => r.mode === "reviewer") ?? null;
-      setQaRun(latestQa);
+      setQaRuns(qaHistory);
       setReviewerRun(latestRev);
     } catch (err) {
       if (mounted) {
@@ -273,7 +297,7 @@ export default function VerityStudyWorkspace() {
           if (!mounted) return;
           setWorkspace(replay.workspace);
           setDocuments(replay.documents);
-          setQaRun(replay.qa_run);
+          setQaRuns(replay.qa_run ? [replay.qa_run] : []);
           setReviewerRun(replay.reviewer_run ?? null);
         } finally {
           if (mounted) setLoading(false);
@@ -302,7 +326,7 @@ export default function VerityStudyWorkspace() {
     setWorkspace(null);
     setDocuments([]);
     setNotes([]);
-    setQaRun(null);
+    setQaRuns([]);
     setReviewerRun(null);
     setActiveQuiz(null);
     setFlashcards([]);
@@ -448,22 +472,31 @@ export default function VerityStudyWorkspace() {
 
   // === Study Actions ===
 
-  async function handleAskSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!backendOnline || !workspace || !questionText.trim()) return;
+  async function askQuestionText(rawPrompt: string) {
+    const trimmed = rawPrompt.trim();
+    if (!backendOnline || !workspace || !trimmed || busyTab !== null) return;
     setBusyTab("ask");
     setErrorMsg(null);
     setActiveSpan(null);
     setForcedDocId(null);
+    setQuestionText("");
     try {
-      const run = await runLiveQA(workspace.workspace_id, questionText.trim());
-      setQaRun(run);
+      const run = await runLiveQA(workspace.workspace_id, trimmed);
+      setQaRuns((prev) => [...prev, run]);
       setSelectedClaim(run.claims[0] ?? null);
+      requestAnimationFrame(() => {
+        chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not answer question.");
     } finally {
       setBusyTab(null);
     }
+  }
+
+  async function handleAskSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await askQuestionText(questionText);
   }
 
   async function handleGenerateReviewer(e?: React.FormEvent) {
@@ -484,12 +517,12 @@ export default function VerityStudyWorkspace() {
     }
   }
 
-  async function handleGenerateQuiz(topic: string) {
+  async function handleGenerateQuiz(topic: string, numQuestions = 5) {
     if (!backendOnline || !workspace) return;
     setBusyTab("quiz");
     setErrorMsg(null);
     try {
-      const quiz = await generateLiveQuiz(workspace.workspace_id, topic, 5);
+      const quiz = await generateLiveQuiz(workspace.workspace_id, topic, numQuestions);
       setActiveQuiz(quiz);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not generate quiz.");
@@ -584,8 +617,12 @@ export default function VerityStudyWorkspace() {
     );
   }
 
-  const displayedRun =
-    activeTab === "ask" ? qaRun : activeTab === "reviewer" ? reviewerRun : null;
+  const activeRuns =
+    activeTab === "ask"
+      ? qaRuns
+      : activeTab === "reviewer" && reviewerRun
+      ? [reviewerRun]
+      : [];
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-canvas text-ink">
@@ -1101,24 +1138,10 @@ export default function VerityStudyWorkspace() {
                     }}
                   />
                 ) : (
-                  /* ASK NOTES or STUDY SHEET */
+                  /* ASK NOTES (Multi-Turn Thread) or STUDY SHEET */
                   <>
-                    {busyTab === activeTab ? (
-                      <div className="py-6 space-y-3.5 animate-fade-up">
-                        <div className="flex items-center gap-2 text-body-sm text-sage">
-                          <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
-                          <span>
-                            {activeTab === "ask"
-                              ? "Reading your sources and checking citations..."
-                              : "Composing your verified study sheet..."}
-                          </span>
-                        </div>
-                        <div className="h-4 w-11/12 rounded-full verity-shimmer" />
-                        <div className="h-4 w-4/5 rounded-full verity-shimmer" />
-                        <div className="h-4 w-9/12 rounded-full verity-shimmer" />
-                      </div>
-                    ) : !displayedRun ? (
-                      <div className="my-auto flex flex-col items-center text-center px-6 py-10 space-y-4 animate-fade-up">
+                    {activeRuns.length === 0 && busyTab !== activeTab ? (
+                      <div className="my-auto flex flex-col items-center text-center px-6 py-10 space-y-5 animate-fade-up">
                         <span className="px-3 py-1 rounded-full bg-sage-soft text-sage font-label text-[11px] uppercase tracking-[0.06em]">
                           {activeTab === "ask" ? "Ask Notes" : "Study Sheet"}
                         </span>
@@ -1137,9 +1160,25 @@ export default function VerityStudyWorkspace() {
                           <p className="font-body text-body-sm text-ink-secondary">
                             {activeTab === "ask"
                               ? "Every sentence links back to the exact line in your uploaded PDFs and flags when two readings disagree."
-                              : "Generate a calm, structured summary of key concepts across all uploaded readings in one click."}
+                              : "Generate a calm, structured summary of high-yield exam concepts across all uploaded readings in one click."}
                           </p>
                         </div>
+
+                        {activeTab === "ask" && backendOnline && (
+                          <div className="flex flex-wrap items-center justify-center gap-2 max-w-md pt-1">
+                            {EXAM_QUICK_PROMPTS.map((chip) => (
+                              <button
+                                key={chip.label}
+                                type="button"
+                                onClick={() => askQuestionText(chip.prompt)}
+                                className="px-3.5 py-1.5 rounded-full bg-surface border border-border hover:border-sage hover:bg-sage-soft/60 font-label text-[12px] text-ink transition-colors active:scale-[0.98]"
+                              >
+                                {chip.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
                         {activeTab === "reviewer" && backendOnline && (
                           <button
                             type="button"
@@ -1151,104 +1190,125 @@ export default function VerityStudyWorkspace() {
                         )}
                       </div>
                     ) : (
-                      <>
-                        {/* Editorial Question Callout */}
-                        {activeTab === "ask" && (
-                          <div className="flex justify-end animate-fade-up">
-                            <div className="max-w-[86%] bg-surface border border-border rounded-lg px-4 py-2.5">
-                              <p className="font-body text-body-md text-ink text-pretty">
-                                {displayedRun.input_text}
-                              </p>
+                      <div className="flex flex-col gap-6">
+                        {activeRuns.map((run) => (
+                          <div key={run.run_id} className="flex flex-col gap-4">
+                            {/* Editorial Question Callout */}
+                            {activeTab === "ask" && (
+                              <div className="flex justify-end animate-fade-up">
+                                <div className="max-w-[86%] bg-surface border border-border rounded-lg px-4 py-2.5">
+                                  <p className="font-body text-body-md text-ink text-pretty">
+                                    {run.input_text}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+
+                            <article className="flex flex-col gap-3.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+                                <span className="font-title text-title-sm text-ink">
+                                  {activeTab === "ask" ? "Grounded Answer" : "Exam Study Sheet"}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  {activeTab === "reviewer" && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          exportStudySheetMarkdown(
+                                            workspace?.name ?? "Study Sheet",
+                                            run
+                                          )
+                                        }
+                                        className="px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[11.5px] text-ink-secondary hover:text-ink hover:border-border-strong transition-colors"
+                                      >
+                                        Export .md
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          printStudySheetPdf(
+                                            workspace?.name ?? "Study Sheet",
+                                            run
+                                          )
+                                        }
+                                        className="px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[11.5px] text-sage hover:bg-sage-soft transition-colors"
+                                      >
+                                        Print / PDF
+                                      </button>
+                                    </>
+                                  )}
+                                  <span className="font-label text-[11px] text-ink-muted uppercase tracking-[0.06em]">
+                                    {run.claims.length} points
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col gap-2 text-ink">
+                                {run.claims.map((cv, idx) => {
+                                  const isSelected =
+                                    selectedClaim?.claim.claim_id === cv.claim.claim_id &&
+                                    !activeSpan;
+                                  const meta = VERDICT_META[cv.verdict];
+                                  return (
+                                    <div
+                                      key={cv.claim.claim_id}
+                                      style={{ animationDelay: `${idx * 35}ms` }}
+                                      onClick={() => {
+                                        setActiveSpan(null);
+                                        setForcedDocId(null);
+                                        setSelectedClaim(cv);
+                                      }}
+                                      className={`cursor-pointer font-body text-body-md leading-relaxed text-pretty rounded-md px-3.5 py-2.5 -mx-2 transition-colors duration-state-change animate-fade-up ${
+                                        isSelected
+                                          ? meta.sentenceHighlightClass
+                                          : "hover:bg-surface/80"
+                                      }`}
+                                    >
+                                      <span>{cv.claim.text}</span>{" "}
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setActiveSpan(null);
+                                          setForcedDocId(null);
+                                          setSelectedClaim(cv);
+                                        }}
+                                        className="inline-flex align-middle ml-1 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+                                      >
+                                        <VerdictBadge verdict={cv.verdict} active={isSelected} />
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </article>
+                          </div>
+                        ))}
+
+                        {busyTab === activeTab && (
+                          <div className="py-4 space-y-3 animate-fade-up">
+                            <div className="flex items-center gap-2 text-body-sm text-sage">
+                              <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
+                              <span>
+                                {activeTab === "ask"
+                                  ? "Reading your sources and checking citations..."
+                                  : "Composing your verified study sheet..."}
+                              </span>
                             </div>
+                            <div className="h-4 w-11/12 rounded-full verity-shimmer" />
+                            <div className="h-4 w-4/5 rounded-full verity-shimmer" />
+                            <div className="h-4 w-9/12 rounded-full verity-shimmer" />
                           </div>
                         )}
 
-                        <article className="flex flex-col gap-4">
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                            <span className="font-title text-title-sm text-ink">
-                              {activeTab === "ask" ? "Grounded Answer" : "Exam Study Sheet"}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              {activeTab === "reviewer" && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      exportStudySheetMarkdown(
-                                        workspace?.name ?? "Study Sheet",
-                                        displayedRun
-                                      )
-                                    }
-                                    className="px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[11.5px] text-ink-secondary hover:text-ink hover:border-border-strong transition-colors"
-                                  >
-                                    Export .md
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      printStudySheetPdf(
-                                        workspace?.name ?? "Study Sheet",
-                                        displayedRun
-                                      )
-                                    }
-                                    className="px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[11.5px] text-sage hover:bg-sage-soft transition-colors"
-                                  >
-                                    Print / PDF
-                                  </button>
-                                </>
-                              )}
-                              <span className="font-label text-[11px] text-ink-muted uppercase tracking-[0.06em]">
-                                {displayedRun.claims.length} points
-                              </span>
-                            </div>
-                          </div>
-
-                          <div
-                            key={displayedRun.run_id}
-                            className="flex flex-col gap-2 text-ink"
-                          >
-                            {displayedRun.claims.map((cv, idx) => {
-                              const isSelected =
-                                selectedClaim?.claim.claim_id === cv.claim.claim_id && !activeSpan;
-                              const meta = VERDICT_META[cv.verdict];
-                              return (
-                                <div
-                                  key={cv.claim.claim_id}
-                                  style={{ animationDelay: `${idx * 40}ms` }}
-                                  onClick={() => {
-                                    setActiveSpan(null);
-                                    setForcedDocId(null);
-                                    setSelectedClaim(cv);
-                                  }}
-                                  className={`cursor-pointer font-body text-body-md leading-relaxed text-pretty rounded-md px-3.5 py-2.5 -mx-2 transition-colors duration-state-change animate-fade-up ${
-                                    isSelected
-                                      ? meta.sentenceHighlightClass
-                                      : "hover:bg-surface/80"
-                                  }`}
-                                >
-                                  <span>{cv.claim.text}</span>{" "}
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setActiveSpan(null);
-                                      setForcedDocId(null);
-                                      setSelectedClaim(cv);
-                                    }}
-                                    className="inline-flex align-middle ml-1 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
-                                  >
-                                    <VerdictBadge verdict={cv.verdict} active={isSelected} />
-                                  </button>
-                                </div>
-                              );
-                            })}
-                          </div>
-
+                        {activeRuns.length > 0 && busyTab !== activeTab && (
                           <p className="font-body text-[12px] text-ink-muted pt-3 border-t border-border">
                             Select any sentence to inspect the highlighted passage in your sources.
                           </p>
-                        </article>
-                      </>
+                        )}
+                        <div ref={chatEndRef} />
+                      </div>
                     )}
                   </>
                 )}

@@ -86,3 +86,19 @@ def test_bio201_study_reviewer_and_pinned_notes_flow(tmp_path: Path) -> None:
     del_resp = client.delete(f"/api/workspaces/{ws_id}/notes/{note_id}")
     assert del_resp.status_code == 204
     assert client.get(f"/api/workspaces/{ws_id}/notes").json() == []
+
+    # Regression: a true fact combining two adjacent sentences from Chen & Patel
+    # must verify as SUPPORTED (not falsely flagged CONTRADICTED by single-sentence splitting).
+    audit_resp = client.post(
+        f"/api/workspaces/{ws_id}/audit-draft",
+        json={
+            "draft_text": (
+                "Following 24 hours of total sleep deprivation, afternoon recovery naps "
+                "under 30 minutes showed no statistically significant memory recovery with p = 0.42."
+            )
+        },
+    )
+    assert audit_resp.status_code == 200
+    audit_claims = audit_resp.json()["claims"]
+    assert len(audit_claims) == 1
+    assert audit_claims[0]["verdict"] == "SUPPORTED"
