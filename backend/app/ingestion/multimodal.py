@@ -71,16 +71,16 @@ _YOUTUBE_STUDY_NOTES_PROMPT = (
     "Create comprehensive, well-structured chronological study notes from this YouTube video for a student's exam workspace.\n"
     "Rules:\n"
     "- Summarize and explain the ideas in original, clear study prose — do NOT produce a verbatim word-for-word transcript.\n"
-    "- Organize chronologically with [MM:SS] section timestamps and clear Markdown headings.\n"
+    "- Organize chronologically with [MM:SS] section timestamps and clean section titles (use plain text headings without Markdown symbols like ##, **, *, or ---).\n"
     "- Preserve every key concept, definition, mechanism, formula, number, threshold, and comparison accurately.\n"
     "- Include important definitions or diagrams shown on slides/whiteboards.\n"
-    "- Output clean Markdown study notes only (no preamble or conversational commentary)."
+    "- Write clean plain text only — NEVER use **, __, #, or --- formatting characters (no preamble or commentary)."
 )
 
 _YOUTUBE_OUTLINE_FALLBACK_PROMPT = (
     "Summarize the main educational concepts, key takeaways, definitions, and factual points covered in this video "
     "in your own original study notes (no verbatim quotes or lyric/script reproduction). "
-    "Use clear Markdown headings and concise declarative sentences."
+    "Write clean plain text with concise section titles and full sentences — NEVER use Markdown symbols like #, **, or ---."
 )
 
 _IMAGE_PROMPT = (
@@ -211,6 +211,22 @@ def _require_gemini_client():
     )
 
 
+def _strip_markdown_noise(raw: str) -> str:
+    """Remove noisy Markdown syntax (**, __, ###, ---) while keeping clean readable structure."""
+    lines: list[str] = []
+    for line in raw.splitlines():
+        stripped = line.strip()
+        if re.fullmatch(r"[-*_]{3,}", stripped):
+            continue
+        cleaned = re.sub(r"^\s*#{1,6}\s+", "", line)
+        cleaned = re.sub(r"\*\*(.+?)\*\*", r"\1", cleaned)
+        cleaned = re.sub(r"__(.+?)__", r"\1", cleaned)
+        cleaned = re.sub(r"^\s*[*]\s+", "• ", cleaned)
+        lines.append(cleaned)
+    text = "\n".join(lines)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
 def _create_multimodal_interaction(client: object, input_items: list[dict[str, str]]) -> str:
     """Run Gemini multimodal Interactions API across fallback models for resilience."""
     last_exc: Optional[Exception] = None
@@ -223,7 +239,7 @@ def _create_multimodal_interaction(client: object, input_items: list[dict[str, s
             )
             text = (getattr(interaction, "output_text", None) or "").strip()
             if text:
-                return text
+                return _strip_markdown_noise(text)
         except Exception as exc:
             last_exc = exc
             continue
