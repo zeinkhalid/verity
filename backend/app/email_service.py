@@ -63,41 +63,37 @@ def build_login_email_content(
     esc_url = html.escape(app_url.rstrip("/"))
 
     if is_new_user:
-        subject = f"Welcome to verity, {first_name} — you're signed in"
-        eyebrow = "Welcome to verity"
-        headline = f"Study from your actual readings, {esc_first}."
+        subject = "verity sign-in confirmation"
+        eyebrow = "Account & Sign-In"
+        headline = f"Hi {esc_first}, your account is ready."
         intro = (
-            "Your account is live and you have successfully signed in to <strong>verity</strong>. "
-            "Upload your lecture slides, PDFs, audio/video recordings, or YouTube links — every answer, "
-            "practice quiz, and flashcard stays grounded in your exact sources."
+            f"You have successfully signed in to <strong>verity</strong> using <strong>{esc_method}</strong> "
+            f"({esc_email}). Your study workspace is ready whenever you want to upload readings, review notes, or test your recall."
         )
     else:
-        subject = f"Sign-in confirmed — verity ({time_str})"
-        eyebrow = "Sign-in confirmed"
-        headline = f"You're signed in, {esc_first}."
+        subject = "verity sign-in confirmation"
+        eyebrow = "Sign-In Notice"
+        headline = f"Hi {esc_first}, you're signed in."
         intro = (
-            f"You have successfully logged in to <strong>verity</strong> using <strong>{esc_method}</strong> "
-            f"({esc_email}). Your notebooks, readings, quizzes, and spaced-repetition flashcards are ready right where you left them."
+            f"This is a quick confirmation that you signed in to <strong>verity</strong> using "
+            f"<strong>{esc_method}</strong> ({esc_email})."
         )
 
     plain_text = (
-        f"verity — Editorial Study & Writing Workspace\n\n"
-        f"{'Welcome to verity' if is_new_user else 'Sign-in confirmed'}\n"
+        f"verity — Sign-in confirmation\n\n"
         f"Hi {first_name},\n\n"
-        f"You have successfully signed in to verity via {auth_method} on {date_str} at {time_str}.\n"
-        f"Open your workspace: {app_url.rstrip('/')}\n\n"
-        f"What you can do inside verity:\n"
-        f"- Ask Notes with exact character-offset source citations & conflict flags\n"
-        f"- Practice Exam Quizzes (5/10/15Q), Weak-Spot Drills & Feynman Explain-It-Back grading\n"
-        f"- 3D Spaced-Repetition Flashcards (SM-2) with 1-click Anki .csv export\n"
-        f"- Honest Writing Studio style check & natural voice polisher\n\n"
-        f"P.S. This is a personal project built by Zein Khalid. Because it is an evolving AI study tool, "
-        f"it can still make mistakes or be wrong — always double-check critical exam facts against your "
-        f"original readings. Zein Khalid is always open to honest feedback and constructive criticism; "
-        f"feel free to reply directly to this email anytime!\n"
+        f"You have successfully signed in to verity via {auth_method}.\n"
+        f"Account: {user_email}\n"
+        f"Time: {date_str} at {time_str}\n"
+        f"Workspace: {app_url.rstrip('/')}\n\n"
+        f"P.S. This is a personal project built by Zein Khalid. Because it is an AI study workspace, "
+        f"it can still make mistakes or get things wrong — please double-check important exam facts "
+        f"against your original readings. Zein Khalid is always open to honest feedback and "
+        f"constructive criticism; feel free to reply directly to this email anytime.\n"
     )
 
-    # DocuSign-inspired crisp editorial HTML email (100% inline CSS + tables for Gmail/Apple Mail/Outlook)
+    # Primary-inbox optimized minimalist editorial transactional email
+    # (lightweight HTML, high text ratio, single CTA, zero marketing/promo signals)
     html_body = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -109,127 +105,68 @@ def build_login_email_content(
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAF9F6;padding:28px 14px;">
     <tr>
       <td align="center">
-        <!-- Main Editorial Container -->
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #E4E1D8;border-radius:10px;overflow:hidden;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px;background-color:#FFFFFF;border:1px solid #E4E1D8;border-top:4px solid #4A5D4E;border-radius:8px;overflow:hidden;">
 
-          <!-- Top Wordmark Header (matching DocuSign editorial top bar) -->
+          <!-- Top Minimalist Wordmark Row -->
           <tr>
-            <td style="padding:22px 32px 18px 32px;background-color:#FFFFFF;">
+            <td style="padding:24px 30px 16px 30px;border-bottom:1px solid #F0EDE5;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="left" style="vertical-align:middle;">
-                    <span style="font-size:24px;line-height:1;color:#1E221A;letter-spacing:-0.03em;">
+                    <span style="font-size:22px;line-height:1;color:#1E221A;letter-spacing:-0.03em;">
                       <em style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;">ve</em><span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-weight:700;">rity</span>
                     </span>
                   </td>
-                  <td align="right" style="vertical-align:middle;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8F9389;font-weight:600;">
-                    Study Workspace
+                  <td align="right" style="vertical-align:middle;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#4A5D4E;font-weight:600;">
+                    {eyebrow}
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
 
-          <!-- Full-Bleed Forest-Sage Editorial Hero Banner (CSS gradient — renders crisply even with blocked images) -->
+          <!-- Main Transactional Content -->
           <tr>
-            <td style="padding:0 32px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-radius:8px;overflow:hidden;background-color:#243328;background-image:linear-gradient(135deg,#1E221A 0%,#2E4536 48%,#4A5D4E 100%);">
-                <tr>
-                  <td style="padding:40px 28px;text-align:left;">
-                    <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#C8D7CC;font-weight:600;margin-bottom:10px;">
-                      Evidence-First Study Intelligence
-                    </div>
-                    <div style="font-family:Georgia,'Times New Roman',serif;font-size:32px;line-height:1.15;color:#FAF9F6;font-weight:400;letter-spacing:-0.02em;">
-                      Every answer linked to your <em style="font-style:italic;color:#DCE8DF;">exact</em> readings.
-                    </div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Main Headline + CTA + Timestamp Split Row (DocuSign layout) -->
-          <tr>
-            <td style="padding:30px 32px 24px 32px;">
-              <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#4A5D4E;margin-bottom:8px;">
-                {eyebrow}
-              </div>
-              <h1 style="margin:0 0 22px 0;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-0.025em;color:#1E221A;">
+            <td style="padding:26px 30px 24px 30px;font-size:14.5px;line-height:1.65;color:#2E322A;">
+              <h1 style="margin:0 0 12px 0;font-size:23px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:#1E221A;">
                 {headline}
               </h1>
-
-              <!-- 2-Column CTA + Date/Method Row -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td align="left" style="vertical-align:middle;padding-right:16px;">
-                    <a href="{esc_url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#1E221A;color:#FAF9F6;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:6px;">
-                      Open Workspace
-                    </a>
-                  </td>
-                  <td align="left" style="vertical-align:middle;font-size:12.5px;line-height:1.5;color:#5C6056;">
-                    <div style="font-weight:600;color:#1E221A;">{date_str}</div>
-                    <div>{time_str} &middot; {esc_method}</div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- 1px Warm Stone Divider -->
-          <tr>
-            <td style="padding:0 32px;">
-              <div style="height:1px;background-color:#E4E1D8;line-height:1px;font-size:1px;">&nbsp;</div>
-            </td>
-          </tr>
-
-          <!-- Body Copy & Highlights -->
-          <tr>
-            <td style="padding:24px 32px 20px 32px;font-size:14.5px;line-height:1.65;color:#2E322A;">
-              <p style="margin:0 0 16px 0;">
+              <p style="margin:0 0 20px 0;color:#454940;">
                 {intro}
               </p>
 
-              <p style="margin:0 0 10px 0;font-weight:600;color:#1E221A;">
-                Inside your workspace:
-              </p>
-              <ul style="margin:0 0 20px 0;padding-left:20px;color:#3E4239;">
-                <li style="margin-bottom:7px;"><strong>Ask Notes</strong> — multi-turn answers linked to exact passages, flagging when two readings disagree.</li>
-                <li style="margin-bottom:7px;"><strong>Practice Quiz &amp; Feynman Mode</strong> — 5/10/15Q exam drills, weak-spot review, and from-memory recall grading.</li>
-                <li style="margin-bottom:7px;"><strong>SM-2 Spaced-Repetition Flashcards</strong> — 3D flip cards with Anki <code>.csv</code> export.</li>
-                <li style="margin-bottom:0;"><strong>Writing Studio</strong> — transparent style metrics and natural voice polisher.</li>
-              </ul>
-
-              <!-- Personal Project P.S. Callout Card -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F3F1EC;border-left:3px solid #4A5D4E;border-radius:0 6px 6px 0;margin:22px 0;">
+              <!-- Compact Sign-In Receipt Row -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #E4E1D8;border-bottom:1px solid #E4E1D8;margin:0 0 22px 0;">
                 <tr>
-                  <td style="padding:16px 18px;font-size:13.5px;line-height:1.6;color:#454940;">
-                    <strong style="color:#1E221A;">P.S.</strong> This is a personal project built by <strong style="color:#1E221A;">Zein Khalid</strong>. Because it&rsquo;s an evolving AI study workspace, it can still make mistakes or get things wrong &mdash; please always double-check critical exam facts against your original readings. <strong style="color:#1E221A;">Zein Khalid is always open to honest feedback and constructive criticism</strong> &mdash; just reply to this email anytime with bugs, critiques, or ideas!
+                  <td style="padding:12px 0;font-size:12.5px;line-height:1.5;color:#5C6056;">
+                    <strong style="color:#1E221A;">Method:</strong> {esc_method}<br />
+                    <strong style="color:#1E221A;">Time:</strong> {date_str} &middot; {time_str}
                   </td>
                 </tr>
               </table>
 
-              <p style="margin:0 0 22px 0;color:#5C6056;">
-                Good luck on your readings and exams!
+              <!-- Single Clean Primary Button -->
+              <p style="margin:0 0 24px 0;">
+                <a href="{esc_url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#1E221A;color:#FAF9F6;text-decoration:none;font-size:13.5px;font-weight:600;padding:11px 22px;border-radius:6px;">
+                  Open Workspace
+                </a>
               </p>
 
-              <!-- Bottom Centered Primary CTA (DocuSign symmetry) -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <!-- Personal Project P.S. Note -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F3F1EC;border-left:3px solid #4A5D4E;border-radius:0 6px 6px 0;">
                 <tr>
-                  <td align="center" style="padding:4px 0 8px 0;">
-                    <a href="{esc_url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#1E221A;color:#FAF9F6;text-decoration:none;font-size:14px;font-weight:600;padding:12px 28px;border-radius:6px;">
-                      Continue Studying &rarr;
-                    </a>
+                  <td style="padding:14px 16px;font-size:13px;line-height:1.6;color:#454940;">
+                    <strong style="color:#1E221A;">P.S.</strong> This is a personal project built by <strong style="color:#1E221A;">Zein Khalid</strong>. Because it&rsquo;s an AI study tool, it can still make mistakes or be wrong &mdash; please double-check critical exam facts against your original readings. <strong style="color:#1E221A;">Zein Khalid is always open to honest feedback and constructive criticism</strong> &mdash; simply reply to this email anytime.
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
 
-          <!-- Minimal Editorial Footer -->
+          <!-- Quiet Transactional Footer -->
           <tr>
-            <td style="padding:16px 32px 22px 32px;background-color:#FAF9F6;border-top:1px solid #E4E1D8;font-size:11.5px;line-height:1.5;color:#8F9389;text-align:center;">
-              Sent to {esc_email} because you signed in to <strong>verity</strong>.<br />
-              Built with care by Zein Khalid &middot; If this wasn&rsquo;t you, you can safely ignore this message.
+            <td style="padding:14px 30px 18px 30px;background-color:#FAF9F6;border-top:1px solid #E4E1D8;font-size:11.5px;line-height:1.5;color:#8F9389;">
+              Sent to {esc_email} &middot; If you didn&rsquo;t sign in to verity, you can safely ignore this message.
             </td>
           </tr>
 
