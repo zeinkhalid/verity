@@ -49,6 +49,7 @@ import type {
 import { AuthScreen } from "@/components/AuthScreen";
 import { FeynmanPane } from "@/components/FeynmanPane";
 import { FlashcardsPane } from "@/components/FlashcardsPane";
+import { LandingPage } from "@/components/LandingPage";
 import { PracticeQuizPane } from "@/components/PracticeQuizPane";
 import { SourceReaderPane } from "@/components/SourceReaderPane";
 import { VERDICT_META, VerdictBadge } from "@/components/VerdictBadge";
@@ -204,10 +205,23 @@ export default function VerityStudyWorkspace() {
   const [urlTitle, setUrlTitle] = useState<string>("");
   const [ingestingStatus, setIngestingStatus] = useState<string | null>(null);
   const [signOutModalOpen, setSignOutModalOpen] = useState<boolean>(false);
+  const [signedOutView, setSignedOutView] = useState<"landing" | "auth">("landing");
+  const [authInitialMode, setAuthInitialMode] = useState<"login" | "register">("login");
+  const [viewSwitching, setViewSwitching] = useState<boolean>(false);
   const [authCurtain, setAuthCurtain] = useState<{
     phase: "idle" | "entering" | "fading";
     label: string;
   }>({ phase: "idle", label: "" });
+
+  function transitionSignedOutView(nextView: "landing" | "auth", mode?: "login" | "register") {
+    setViewSwitching(true);
+    setTimeout(() => {
+      if (mode) setAuthInitialMode(mode);
+      setSignedOutView(nextView);
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      requestAnimationFrame(() => setViewSwitching(false));
+    }, 200);
+  }
 
   const [loading, setLoading] = useState<boolean>(true);
   const [busyTab, setBusyTab] = useState<StudyTab | null>(null);
@@ -366,6 +380,8 @@ export default function VerityStudyWorkspace() {
     setActiveSpan(null);
     setForcedDocId(null);
     setErrorMsg(null);
+    setSignedOutView("auth");
+    setAuthInitialMode("login");
     await new Promise((resolve) => setTimeout(resolve, 260));
     setAuthCurtain((prev) => ({ ...prev, phase: "fading" }));
     setTimeout(() => {
@@ -689,19 +705,30 @@ export default function VerityStudyWorkspace() {
   }
 
   if (backendOnline && !currentUser) {
-    const authRevealed = splashExiting && authCurtain.phase !== "entering";
+    const authRevealed = splashExiting && authCurtain.phase !== "entering" && !viewSwitching;
     return (
       <>
         {!splashHidden && <VeritySplash exiting={splashExiting} />}
         {curtainOverlay}
         <div
-          className={`transition-all duration-700 ease-spring ${
+          className={`transition-all duration-500 ease-spring ${
             authRevealed
               ? "opacity-100 translate-y-0 scale-100"
-              : "opacity-0 translate-y-2.5 scale-[0.992]"
+              : "opacity-0 translate-y-2 scale-[0.994]"
           }`}
         >
-          <AuthScreen onAuthenticated={handleAuthenticated} />
+          {signedOutView === "landing" ? (
+            <LandingPage
+              onStartStudying={() => transitionSignedOutView("auth", "register")}
+              onSignIn={() => transitionSignedOutView("auth", "login")}
+            />
+          ) : (
+            <AuthScreen
+              initialMode={authInitialMode}
+              onAuthenticated={handleAuthenticated}
+              onBackToLanding={() => transitionSignedOutView("landing")}
+            />
+          )}
         </div>
       </>
     );

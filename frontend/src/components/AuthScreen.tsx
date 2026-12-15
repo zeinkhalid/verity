@@ -13,6 +13,8 @@ import { VerityWordmark } from "./VerityWordmark";
 interface Props {
   onAuthenticated: (user: UserPublic) => void;
   onViewBenchmarks?: () => void;
+  initialMode?: "login" | "register";
+  onBackToLanding?: () => void;
 }
 
 interface GoogleCredentialResponse {
@@ -46,8 +48,17 @@ declare global {
   }
 }
 
-export function AuthScreen({ onAuthenticated, onViewBenchmarks }: Props) {
-  const [authTab, setAuthTab] = useState<"login" | "register">("login");
+export function AuthScreen({
+  onAuthenticated,
+  onViewBenchmarks,
+  initialMode = "login",
+  onBackToLanding,
+}: Props) {
+  const [authTab, setAuthTab] = useState<"login" | "register">(initialMode);
+
+  useEffect(() => {
+    setAuthTab(initialMode);
+  }, [initialMode]);
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
@@ -146,7 +157,16 @@ export function AuthScreen({ onAuthenticated, onViewBenchmarks }: Props) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-canvas px-gutter-lg py-12">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-canvas px-gutter-lg py-12 relative">
+      {onBackToLanding && (
+        <button
+          type="button"
+          onClick={onBackToLanding}
+          className="mb-5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface border border-border hover:border-border-strong font-label text-label-md text-ink-secondary hover:text-ink transition-colors"
+        >
+          ← Back to home
+        </button>
+      )}
       <div className="w-full max-w-[408px] bg-card rounded-xl border border-border shadow-editorial-md p-8 space-y-6 animate-fade-up">
         {/* Editorial Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
