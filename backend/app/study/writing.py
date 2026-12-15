@@ -10,10 +10,13 @@ from measurable, inspectable writing signals:
 
 from __future__ import annotations
 
+import logging
 import math
 import re
 import statistics
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 from app.llm.adapter import LLMError, StructuredLLMClient
 from app.models import (
@@ -30,7 +33,7 @@ _PASSIVE_RE = re.compile(
 )
 
 # Exact overused AI-slop / stiff filler patterns with concrete plain-English replacements
-_CLICHE_PATTERNS: tuple[tuple[re.Pattern[str], str, str, str], ...] = (
+_CLICHE_PATTERNS: tuple[tuple[re.Pattern[str], str, str, Optional[str]], ...] = (
     (
         re.compile(r"\bin today'?s fast-paced world\b,?\s*", re.IGNORECASE),
         "ai_cliche",
@@ -133,23 +136,58 @@ _CLICHE_PATTERNS: tuple[tuple[re.Pattern[str], str, str, str], ...] = (
         "End cleanly on your takeaway without announcing 'In conclusion,'.",
         "",
     ),
+    (
+        re.compile(r"\bnot\s+only\s+[^.,;]{3,60},?\s+but\s+also\b", re.IGNORECASE),
+        "ai_cliche",
+        "Avoid overused 'not only ..., but also' phrasing; state both points directly.",
+        None,
+    ),
+    (
+        re.compile(r"\bshed(?:s|ding)?\s+light\s+on\b", re.IGNORECASE),
+        "ai_cliche",
+        "Replace 'shed light on' with 'clarifies', 'explains', or 'shows'.",
+        "clarifies",
+    ),
+    (
+        re.compile(r"\bpave(?:s|d|ing)?\s+the\s+way\s+for\b", re.IGNORECASE),
+        "ai_cliche",
+        "Replace with 'enables', 'allows', or 'leads to'.",
+        "enables",
+    ),
+    (
+        re.compile(r"\bin\s+the\s+(?:ever-changing|rapidly\s+evolving|modern)\s+landscape\s+of\b", re.IGNORECASE),
+        "ai_cliche",
+        "Cut vague 'landscape of' throat-clearing and name the actual topic.",
+        "in",
+    ),
 )
 
 _TONE_PROMPTS: dict[str, str] = {
     "natural": (
-        "Rewrite this text so it sounds like a sharp, clear, natural human student wrote it. "
-        "Vary sentence lengths naturally (mix short direct sentences with longer ones), cut robotic "
-        "AI filler phrases ('delve', 'moreover', 'crucial role', 'it is important to note'), use active verbs, "
-        "and preserve EVERY fact, number, name, and meaning accurately."
+        "You are an expert human writing editor helping a university student sound clear, genuine, and sharp.\n"
+        "Rewrite the text so it reads like thoughtful human prose:\n"
+        "- Vary sentence cadence deliberately: pair crisp 6-11 word sentences with richer 18-24 word sentences.\n"
+        "- Eliminate AI tells completely: remove 'delve', 'tapestry', 'testament', 'underscores', 'multifaceted', "
+        "'moreover/furthermore/additionally', 'in conclusion', 'it is important to note', 'not only ... but also', "
+        "and repetitive em-dash interruptions.\n"
+        "- Replace weak passive constructions and abstract nouns with concrete, active verbs.\n"
+        "- Preserve EVERY fact, number, statistic, proper noun, citation, and intended meaning 100% accurately.\n"
+        "- Match the language of the input naturally."
     ),
     "academic": (
-        "Rewrite this text in clean, natural academic prose. Keep it clear, precise, and well-structured "
-        "without stiff buzzwords, repetitive transitions, or inflated jargon. Preserve every fact, citation, "
-        "and number accurately."
+        "You are an editorial copyeditor for a top university journal.\n"
+        "Rewrite this draft in crisp, authoritative, natural academic prose:\n"
+        "- Keep arguments precise, direct, and logically connected without stiff filler transitions ('moreover', 'furthermore') "
+        "or inflated buzzwords ('delve', 'multifaceted', 'underscores the importance').\n"
+        "- Vary sentence structure naturally so the prose flows smoothly when read aloud.\n"
+        "- Preserve EVERY fact, statistic, technical term, citation, and nuance with strict accuracy."
     ),
     "concise": (
-        "Tighten and rewrite this text to be direct, punchy, and ~25% shorter while preserving every "
-        "key fact, number, and nuance. Cut filler phrases and passive constructions."
+        "You are a ruthless editorial line editor.\n"
+        "Tighten and rewrite this draft to be ~25-35% shorter, punchy, and crystal clear:\n"
+        "- Cut throat-clearing openers, redundant modifiers, and passive voice.\n"
+        "- Keep strong concrete verbs and natural sentence rhythm.\n"
+        "- Preserve EVERY core fact, number, threshold, and qualifier accurately."
     ),
 }
 
@@ -284,7 +322,8 @@ def _deterministic_polish(text: str) -> str:
     """Offline fallback polisher: removes stiff clichés/fillers and fixes sentence casing."""
     result = text.strip()
     for pattern, _, _, replacement in _CLICHE_PATTERNS:
-        result = pattern.sub(replacement, result)
+        if replacement is not None:
+            result = pattern.sub(replacement, result)
 
     # Clean double spaces and spacing before punctuation
     result = re.sub(r"[ \t]{2,}", " ", result)
@@ -314,15 +353,32 @@ def polish_writing(
             f"{_TONE_PROMPTS[normalized_tone]}\n"
             "Return ONLY the rewritten text — no preamble, no quotes, no bullet commentary."
         )
+        flagged_phrases = sorted({f.flagged_text for f in before.flags if f.flagged_text})
+        guidance_lines: list[str] = []
+        if flagged_phrases:
+            guidance_lines.append(
+                "MUST REMOVE/REPLACE THESE FLAGGED PHRASES: " + ", ".join(f'"{p}"' for p in flagged_phrases)
+            )
+        if before.metrics.burstiness_score < 60:
+            guidance_lines.append(
+                "SENTENCE RHYTHM FIX: Vary sentence lengths clearly (mix short 6-9 word sentences with longer 18-24 word sentences)."
+            )
+        guidance_block = (
+            "STYLE DIAGNOSTICS TO FIX:\n" + "\n".join(f"- {g}" for g in guidance_lines) + "\n\n"
+            if guidance_lines
+            else ""
+        )
+        user_prompt = f"{guidance_block}TEXT TO REWRITE:\n{text.strip()}"
         try:
             polished = llm_client.complete_text(
                 system_prompt=system_prompt,
-                user_prompt=text.strip(),
+                user_prompt=user_prompt,
                 model=model,
-                temperature=0.35,
+                temperature=0.45,
             )
             used_llm = True
-        except LLMError:
+        except LLMError as exc:
+            logger.warning("LLM writing polish failed; using deterministic fallback: %s", exc)
             polished = None
 
     if not polished:

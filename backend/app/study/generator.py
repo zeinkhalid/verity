@@ -8,9 +8,12 @@ straight to the proving sentence in their uploaded PDF or lecture notes.
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from dataclasses import dataclass
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 from pydantic import BaseModel, Field
 
@@ -60,24 +63,24 @@ class _LLMFlashcardsPayload(BaseModel):
     cards: list[_LLMFlashcardItem] = Field(default_factory=list)
 
 
-_QUIZ_SYSTEM_PROMPT = """You are VERITY's Exam Practice Quiz Generator for students.
-Generate clear, high-quality multiple-choice exam questions strictly from the numbered SOURCE SENTENCES.
+_QUIZ_SYSTEM_PROMPT = """You are VERITY's University Exam Question Architect.
+Design thoughtful, high-rigor multiple-choice exam questions strictly grounded in the numbered SOURCE SENTENCES.
 
 RULES:
-1. Every question MUST be answerable ONLY from its cited `source_idx`.
-2. Provide exactly 4 plausible options (`options`) with 1 unambiguously correct answer (`correct_index` 0..3).
-3. Distractors should be realistic exam traps (swapped numbers, overgeneralizations, or concepts from other sources), NEVER silly jokes.
-4. Keep `explanation` concise (1-2 sentences) referencing what the source actually says.
-5. Never invent facts outside the provided sources."""
+1. BLOOM'S TAXONOMY QUALITY: Prioritize conceptual understanding, cause-and-effect, boundary conditions, comparisons, and applied mini-scenarios — NEVER generate lazy fill-in-the-blank or verbatim copy-paste questions.
+2. STRICT SOURCE LOCK: Every question MUST be unambiguously answerable from its cited `source_idx`. Do not invent facts outside the provided sources.
+3. REALISTIC EXAM DISTRACTORS: Provide exactly 4 options (`options`) of similar length and tone with 1 clearly correct answer (`correct_index` 0..3). Craft distractors around plausible student misconceptions, swapped mechanisms, dropped qualifiers, or misread thresholds — NEVER obvious jokes or "all/none of the above".
+4. TUTOR-GRADE EXPLANATION: Write a crisp 1-2 sentence `explanation` clarifying BOTH why the correct option follows from the source and why the most tempting distractor is wrong.
+5. DIVERSE COVERAGE: Spread questions across different `source_idx` items and distinct concepts."""
 
-_FLASHCARD_SYSTEM_PROMPT = """You are VERITY's Active-Recall Flashcard Generator for students.
-Create crisp, memorable study flashcards strictly from the numbered SOURCE SENTENCES.
+_FLASHCARD_SYSTEM_PROMPT = """You are VERITY's Active-Recall Study Coach.
+Build sharp, exam-memorable flashcards strictly grounded in the numbered SOURCE SENTENCES.
 
 RULES:
-1. `front`: a short, clear question or key concept prompt (under 18 words).
-2. `back`: a concise, accurate answer preserving exact numbers, conditions, or exceptions (1-2 sentences).
-3. Link every card accurately to its `source_idx`.
-4. Cover diverse concepts across all provided sources."""
+1. CONCEPTUAL FRONT: Write a focused active-recall prompt (`front`, under 20 words) that tests WHY, HOW, WHEN, or WHAT DIFFERS — avoid vague prompts like "What does the text say about X?".
+2. CRISP HIGH-YIELD BACK: Write a clear, direct `back` (1-2 sentences) preserving exact numbers, mechanisms, populations, or exceptions from the source.
+3. EXACT LINKING: Cite the exact `source_idx` that proves each card.
+4. BREADTH: Cover distinct concepts evenly across all provided sources."""
 
 
 def _extract_grounded_sentences(doc: DocumentRecord) -> list[_GroundedSentence]:
@@ -241,7 +244,8 @@ class StudyGenerator:
             if pool:
                 return pool[:limit]
 
-        # Round-robin across all documents so every reading is represented
+        # Evenly stride across the full length of each document (start, middle, end)
+        # so multi-page PDFs and slide decks are covered end-to-end.
         per_doc: list[list[_GroundedSentence]] = []
         for summary in docs:
             doc = self.store.get_document(summary.doc_id)
@@ -250,11 +254,24 @@ class StudyGenerator:
                 if sents:
                     per_doc.append(sents)
 
+        if not per_doc:
+            return []
+
+        per_doc_quota = max(4, (limit + len(per_doc) - 1) // len(per_doc))
+        strided_buckets: list[list[_GroundedSentence]] = []
+        for bucket in per_doc:
+            if len(bucket) <= per_doc_quota:
+                strided_buckets.append(bucket)
+            else:
+                step = (len(bucket) - 1) / max(1, per_doc_quota - 1)
+                indices = sorted({int(round(i * step)) for i in range(per_doc_quota)})
+                strided_buckets.append([bucket[i] for i in indices])
+
         interleaved: list[_GroundedSentence] = []
         idx = 0
         while len(interleaved) < limit:
             added = False
-            for bucket in per_doc:
+            for bucket in strided_buckets:
                 if idx < len(bucket):
                     interleaved.append(bucket[idx])
                     added = True
@@ -273,13 +290,13 @@ class StudyGenerator:
         num_questions: int = 5,
         persist: bool = True,
     ) -> QuizSet:
-        pool = self._gather_pool(workspace_id, topic, limit=max(16, num_questions * 3))
+        pool = self._gather_pool(workspace_id, topic, limit=min(40, max(24, num_questions * 4)))
         if not pool:
             return QuizSet(workspace_id=workspace_id, topic=topic, questions=[])
 
         questions: list[QuizQuestion] = []
 
-        # Primary Path: Gemini 2.5 Flash / Ollama structured quiz generation
+        # Primary Path: Gemini Interactions API / Ollama structured quiz generation
         if self.llm_client is not None:
             numbered = "\n".join(
                 f"[S{i} | {s.doc_title}{f' — {s.heading}' if s.heading else ''}] {s.text}"
@@ -295,7 +312,7 @@ class StudyGenerator:
                     ),
                     response_model=_LLMQuizPayload,
                     model=self.model,
-                    temperature=0.2,
+                    temperature=0.25,
                 )
                 for item in payload.questions[:num_questions]:
                     if 0 <= item.source_idx < len(pool):
@@ -313,7 +330,8 @@ class StudyGenerator:
                                 source_quote=src.text,
                             )
                         )
-            except LLMError:
+            except LLMError as exc:
+                logger.warning("LLM quiz generation failed; using offline fallback: %s", exc)
                 questions = []
 
         # Deterministic Offline Fallback (zero API key required, 100% exact offsets)
@@ -393,13 +411,13 @@ class StudyGenerator:
         num_cards: int = 8,
         persist: bool = True,
     ) -> list[FlashcardRecord]:
-        pool = self._gather_pool(workspace_id, topic, limit=max(16, num_cards * 2))
+        pool = self._gather_pool(workspace_id, topic, limit=min(40, max(24, num_cards * 3)))
         if not pool:
             return []
 
         cards: list[FlashcardRecord] = []
 
-        # Primary Path: Gemini 2.5 Flash / Ollama structured flashcards
+        # Primary Path: Gemini Interactions API / Ollama structured flashcards
         if self.llm_client is not None:
             numbered = "\n".join(
                 f"[S{i} | {s.doc_title}{f' — {s.heading}' if s.heading else ''}] {s.text}"
@@ -415,7 +433,7 @@ class StudyGenerator:
                     ),
                     response_model=_LLMFlashcardsPayload,
                     model=self.model,
-                    temperature=0.2,
+                    temperature=0.25,
                 )
                 for item in payload.cards[:num_cards]:
                     if 0 <= item.source_idx < len(pool):
@@ -432,7 +450,8 @@ class StudyGenerator:
                                 source_quote=src.text,
                             )
                         )
-            except LLMError:
+            except LLMError as exc:
+                logger.warning("LLM flashcard generation failed; using offline fallback: %s", exc)
                 cards = []
 
         # Deterministic Offline Fallback

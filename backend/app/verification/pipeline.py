@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import time
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 from app.llm.adapter import LLMError, StructuredLLMClient
 from app.models import (
@@ -32,21 +35,26 @@ from app.verification.deterministic_gates import (
 from app.verification.nli import NLIScorer
 from app.verification.verdict_engine import VerdictPolicyEngine
 
-_QA_SYNTHESIS_SYSTEM_PROMPT = """You are VERITY's Corpus Q&A Synthesizer.
-Answer the user's question using ONLY the provided source passages.
-Rules:
-1. Preserve exact numbers, units, timeframes, regions, and conditional exceptions.
-2. If different documents disagree, explicitly state both positions and note the conflict.
-3. Do not invent facts outside the passages. If evidence is insufficient, say so plainly.
-4. Write concise, clear declarative sentences (3-6 sentences)."""
+_QA_SYNTHESIS_SYSTEM_PROMPT = """You are VERITY, a sharp university tutor and evidence-grounded research assistant.
+Answer the student's question thoughtfully and thoroughly using ONLY the provided source documents.
 
-_REVIEWER_SYSTEM_PROMPT = """You are VERITY's Study Reviewer Generator.
-Create a concise, exam-ready study reviewer from the provided source passages.
-Rules:
-1. Write 4-8 crisp, standalone declarative sentences (one key takeaway per sentence).
-2. Preserve exact numbers, populations, conditions, and exceptions.
-3. Cover takeaways across ALL provided sources so students see the full picture.
-4. Do not invent facts outside the passages."""
+RULES:
+1. ACTUALLY ANSWER THE QUESTION: Directly explain the mechanism, cause-and-effect, comparison, or reasoning the student asked about — do not just copy a random surface sentence.
+2. PRESERVE PRECISION: Keep exact numbers, percentages, timeframes, conditions, populations, and exceptions intact.
+3. SURFACE CONFLICTS EXPLICITLY: If different sources disagree or qualify each other, name both sources and explain the exact difference (e.g., different conditions, sample sizes, or durations).
+4. BE HONEST ABOUT GAPS: Never invent facts outside the provided sources. If the sources do not cover part of the question, state plainly what is missing.
+5. CLEAN VERIFIABLE FORMAT: Write 4-7 crisp, self-contained declarative sentences in plain prose (no markdown bullets, headers, or preamble) so each sentence can be independently verified against the source reader.
+6. LANGUAGE: Match the student's language naturally (English, or Taglish/Filipino if asked in Taglish/Filipino), while keeping technical terms and numbers exact."""
+
+_REVIEWER_SYSTEM_PROMPT = """You are VERITY's Exam-Ready Study Sheet Generator.
+Synthesize the most high-yield, exam-critical takeaways across ALL provided source documents.
+
+RULES:
+1. HIGH-YIELD DEPTH: Focus on core definitions, underlying mechanisms, cause-and-effect relationships, exact numbers/thresholds, and boundary conditions — skip fluff and intros.
+2. FULL COVERAGE: Synthesize takeaways spanning the beginning, middle, and end of ALL provided sources.
+3. FLAG CONFLICTS: If two sources disagree on a claim or condition, explicitly capture both positions so the student catches the discrepancy before the exam.
+4. CLEAN VERIFIABLE FORMAT: Write 6-10 crisp, standalone declarative sentences (one distinct exam takeaway per sentence, plain prose without bullet symbols or headings) so VERITY can verify and link every takeaway to its exact source passage.
+5. STRICT GROUNDING: Never invent facts outside the provided sources."""
 
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[\"'(\[]?[A-Z0-9])")
@@ -197,8 +205,8 @@ class VerificationPipeline:
             claims = self.decomposer.decompose(text, max_claims=max_claims)
             if claims:
                 return claims
-        except LLMError:
-            pass
+        except LLMError as exc:
+            logger.warning("LLM claim decomposition failed; using deterministic fallback: %s", exc)
         return self.fallback_decomposer.decompose(text, max_claims=max_claims)
 
     def _verify_claims(
@@ -316,6 +324,7 @@ class VerificationPipeline:
         synthesized_answer: Optional[str],
         verdicts: list[ClaimVerdict],
         started_at: float,
+        used_llm: bool = False,
     ) -> AuditRunArtifact:
         elapsed_ms = round((time.perf_counter() - started_at) * 1000.0, 2)
         counts = {label: 0 for label in VerdictLabel}
@@ -324,6 +333,12 @@ class VerificationPipeline:
             counts[v.verdict] += 1
             if v.decision_source == DecisionSource.NLI_PLUS_ESCALATION:
                 escalations += 1
+
+        active_llm_model = (
+            getattr(self.llm_client, "last_used_model", None) or self.qa_model or ""
+            if used_llm
+            else "offline_fallback"
+        )
 
         total = len(verdicts)
         artifact = AuditRunArtifact(
@@ -345,6 +360,8 @@ class VerificationPipeline:
                 "latency_ms": elapsed_ms,
                 "nli_model": self.nli_scorer.model_name,
                 "embedding_model": self.embedding_model_name,
+                "used_llm": used_llm,
+                "llm_model": active_llm_model,
             },
         )
         return artifact
@@ -380,43 +397,78 @@ class VerificationPipeline:
             self.store.save_audit_run(artifact)
         return artifact
 
+    def _load_full_corpus_blocks(
+        self,
+        workspace_id: str,
+        doc_ids: Optional[list[str]] = None,
+        max_total_chars: int = 24000,
+    ) -> Optional[list[tuple[str, str]]]:
+        """Return full (title, canonical_text) pairs when the workspace fits comfortably in context."""
+        summaries = self.store.list_documents(workspace_id)
+        if doc_ids:
+            allowed = set(doc_ids)
+            summaries = [s for s in summaries if s.doc_id in allowed]
+        if not summaries:
+            return None
+
+        docs: list[tuple[str, str]] = []
+        total_chars = 0
+        for summary in summaries:
+            doc = self.store.get_document(summary.doc_id)
+            if doc is None or not doc.canonical_text.strip():
+                continue
+            total_chars += len(doc.canonical_text)
+            if total_chars > max_total_chars:
+                return None
+            docs.append((doc.title, doc.canonical_text.strip()))
+        return docs or None
+
     def _synthesize_qa_answer(
         self,
         workspace_id: str,
         question: str,
         doc_ids: Optional[list[str]] = None,
-    ) -> str:
-        """Generate candidate Q&A answer over top diverse spans (LLM or extractive fallback)."""
+    ) -> tuple[str, bool]:
+        """Generate candidate Q&A answer over full corpus (if compact) or top diverse spans."""
         spans = self.dual_retriever.hybrid.search(
             workspace_id=workspace_id,
             query=question,
-            top_k=6,
-            max_per_doc=2,
+            top_k=12,
+            max_per_doc=4,
             doc_ids=doc_ids,
         )
-        if not spans:
-            return ""
+        full_docs = self._load_full_corpus_blocks(workspace_id, doc_ids=doc_ids)
+        if not spans and not full_docs:
+            return "", False
 
         if self.llm_client is not None:
-            context_blocks = [
-                f"[Source: {s.doc_title}]\n{s.text}" for s in spans
-            ]
+            if full_docs is not None:
+                context_blocks = [
+                    f"[Source: {title}]\n{body}" for title, body in full_docs
+                ]
+            else:
+                context_blocks = [
+                    f"[Source: {s.doc_title}]\n{s.text}" for s in spans
+                ]
             user_prompt = (
-                f"QUESTION: {question}\n\n"
-                "SOURCE PASSAGES:\n" + "\n\n".join(context_blocks)
+                f"STUDENT QUESTION: {question}\n\n"
+                "SOURCE DOCUMENTS:\n" + "\n\n---\n\n".join(context_blocks)
             )
             try:
-                return self.llm_client.complete_text(
+                answer = self.llm_client.complete_text(
                     system_prompt=_QA_SYNTHESIS_SYSTEM_PROMPT,
                     user_prompt=user_prompt,
                     model=self.qa_model,
-                    temperature=0.0,
+                    temperature=0.15,
                 )
-            except LLMError:
-                pass
+                return answer, True
+            except LLMError as exc:
+                logger.warning("LLM Q&A synthesis failed; using extractive fallback: %s", exc)
 
         # Deterministic extractive fallback when running offline without an API key
-        return " ".join(s.text for s in spans[:3])
+        if spans:
+            return " ".join(s.text for s in spans[:3]), False
+        return " ".join(body[:400] for _, body in (full_docs or [])[:2]), False
 
     def answer_question(
         self,
@@ -429,7 +481,9 @@ class VerificationPipeline:
     ) -> AuditRunArtifact:
         """Corpus Q&A Mode: synthesize answer, then run the exact same verification pipeline."""
         started = time.perf_counter()
-        answer = self._synthesize_qa_answer(workspace_id, question, doc_ids=doc_ids)
+        answer, used_llm = self._synthesize_qa_answer(
+            workspace_id, question, doc_ids=doc_ids
+        )
         claims = self._decompose_safe(answer, max_claims=max_claims) if answer else []
         verdicts = self._verify_claims(
             workspace_id=workspace_id,
@@ -443,6 +497,7 @@ class VerificationPipeline:
             synthesized_answer=answer or None,
             verdicts=verdicts,
             started_at=started,
+            used_llm=used_llm,
         )
         if persist:
             self.store.save_audit_run(artifact)
@@ -453,47 +508,60 @@ class VerificationPipeline:
         workspace_id: str,
         topic: Optional[str] = None,
         doc_ids: Optional[list[str]] = None,
-    ) -> str:
-        """Build a cross-document study reviewer summary (LLM or deterministic extractive fallback)."""
+    ) -> tuple[str, bool]:
+        """Build a cross-document study reviewer summary covering full source breadth."""
         if topic and topic.strip():
             spans = self.dual_retriever.hybrid.search(
                 workspace_id=workspace_id,
                 query=topic.strip(),
-                top_k=8,
-                max_per_doc=2,
+                top_k=12,
+                max_per_doc=4,
                 doc_ids=doc_ids,
             )
             passages = [(s.doc_title, s.text) for s in spans]
         else:
-            docs = self.store.list_documents(workspace_id)
-            if doc_ids:
-                allowed = set(doc_ids)
-                docs = [d for d in docs if d.doc_id in allowed]
-            passages = []
-            for d in docs[:6]:
-                chunks = self.store.get_document_chunks(d.doc_id)
-                if chunks:
-                    passages.append((d.title, chunks[0].text))
+            full_docs = self._load_full_corpus_blocks(workspace_id, doc_ids=doc_ids)
+            if full_docs is not None:
+                passages = full_docs
+            else:
+                docs = self.store.list_documents(workspace_id)
+                if doc_ids:
+                    allowed = set(doc_ids)
+                    docs = [d for d in docs if d.doc_id in allowed]
+                passages = []
+                # Sample evenly across beginning, middle, and end of each document
+                per_doc_cap = max(2, min(4, 16 // max(1, len(docs[:8]))))
+                for d in docs[:8]:
+                    chunks = self.store.get_document_chunks(d.doc_id)
+                    if not chunks:
+                        continue
+                    if len(chunks) <= per_doc_cap:
+                        chosen = chunks
+                    else:
+                        step = (len(chunks) - 1) / (per_doc_cap - 1)
+                        indices = sorted({int(round(i * step)) for i in range(per_doc_cap)})
+                        chosen = [chunks[i] for i in indices]
+                    for ch in chosen:
+                        passages.append((d.title, ch.text))
 
         if not passages:
-            return ""
+            return "", False
 
         if self.llm_client is not None:
             context_blocks = [f"[Source: {title}]\n{text}" for title, text in passages]
             focus = f"TOPIC FOCUS: {topic}\n\n" if topic else ""
             try:
-                return self.llm_client.complete_text(
+                summary = self.llm_client.complete_text(
                     system_prompt=_REVIEWER_SYSTEM_PROMPT,
-                    user_prompt=f"{focus}SOURCE PASSAGES:\n" + "\n\n".join(context_blocks),
+                    user_prompt=f"{focus}SOURCE DOCUMENTS:\n" + "\n\n---\n\n".join(context_blocks),
                     model=self.qa_model,
-                    temperature=0.0,
+                    temperature=0.15,
                 )
-            except LLMError:
-                pass
+                return summary, True
+            except LLMError as exc:
+                logger.warning("LLM study reviewer failed; using extractive fallback: %s", exc)
 
         # Deterministic offline fallback: extract up to 2 crisp sentences per source
-        import re
-
         sentence_split = re.compile(r"(?<=[.!?])\s+(?=[\"'(\[]?[A-Z0-9])")
         picked: list[str] = []
         for _, text in passages:
@@ -502,7 +570,7 @@ class VerificationPipeline:
             body = " ".join(lines)
             sents = [s.strip() for s in sentence_split.split(body) if len(s.strip()) >= 20]
             picked.extend(sents[:2])
-        return " ".join(picked[:8])
+        return " ".join(picked[:8]), False
 
     def generate_study_reviewer(
         self,
@@ -515,7 +583,7 @@ class VerificationPipeline:
     ) -> AuditRunArtifact:
         """Auto Study Reviewer Mode: generate structured takeaways and verify every bullet."""
         started = time.perf_counter()
-        reviewer_text = self._synthesize_study_reviewer(
+        reviewer_text, used_llm = self._synthesize_study_reviewer(
             workspace_id, topic=topic, doc_ids=doc_ids
         )
         claims = self._decompose_safe(reviewer_text, max_claims=max_claims) if reviewer_text else []
@@ -531,6 +599,7 @@ class VerificationPipeline:
             synthesized_answer=reviewer_text or None,
             verdicts=verdicts,
             started_at=started,
+            used_llm=used_llm,
         )
         if persist:
             self.store.save_audit_run(artifact)

@@ -46,7 +46,7 @@ MEDIA_MIME_TYPES: dict[str, str] = {
 MediaTranscriber = Callable[[str, bytes, SourceType], str]
 
 _INLINE_AUDIO_LIMIT_BYTES = 15 * 1024 * 1024  # 15 MB
-_GEMINI_MULTIMODAL_MODEL = "gemini-4-hydrogen"
+_GEMINI_MULTIMODAL_MODELS: tuple[str, ...] = ("gemini-4-hydrogen", "gemini-3.5-flash-lite")
 
 _AUDIO_PROMPT = (
     "Transcribe this lecture or audio recording accurately for a student study workspace.\n"
@@ -185,8 +185,35 @@ def _require_gemini_client():
             "Audio, video, and image transcription requires GEMINI_API_KEY in your .env file."
         )
     from google import genai
+    from google.genai import types
 
-    return genai.Client(api_key=api_key)
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(
+            retry_options=types.HttpRetryOptions(attempts=1)
+        ),
+    )
+
+
+def _create_multimodal_interaction(client: object, input_items: list[dict[str, str]]) -> str:
+    """Run Gemini multimodal Interactions API across fallback models for resilience."""
+    last_exc: Optional[Exception] = None
+    for model_name in _GEMINI_MULTIMODAL_MODELS:
+        try:
+            interaction = client.interactions.create(  # type: ignore[attr-defined]
+                model=model_name,
+                input=input_items,
+                store=False,
+            )
+            text = (getattr(interaction, "output_text", None) or "").strip()
+            if text:
+                return text
+        except Exception as exc:
+            last_exc = exc
+            continue
+    if last_exc is not None:
+        raise last_exc
+    return ""
 
 
 def transcribe_media_with_gemini(
@@ -205,26 +232,24 @@ def transcribe_media_with_gemini(
     # Images: always inline base64
     if source_type == SourceType.IMAGE:
         b64 = base64.b64encode(content_bytes).decode("ascii")
-        interaction = client.interactions.create(
-            model=_GEMINI_MULTIMODAL_MODEL,
-            input=[
+        return _create_multimodal_interaction(
+            client,
+            [
                 {"type": "text", "text": _IMAGE_PROMPT},
                 {"type": "image", "data": b64, "mime_type": mime_type},
             ],
         )
-        return (interaction.output_text or "").strip()
 
     # Small audio clips: fast inline base64
     if source_type == SourceType.AUDIO and len(content_bytes) <= _INLINE_AUDIO_LIMIT_BYTES:
         b64 = base64.b64encode(content_bytes).decode("ascii")
-        interaction = client.interactions.create(
-            model=_GEMINI_MULTIMODAL_MODEL,
-            input=[
+        return _create_multimodal_interaction(
+            client,
+            [
                 {"type": "text", "text": _AUDIO_PROMPT},
                 {"type": "audio", "data": b64, "mime_type": mime_type},
             ],
         )
-        return (interaction.output_text or "").strip()
 
     # Large audio & all videos: upload via Gemini Files API, poll until ACTIVE, then clean up
     tmp_path: Optional[str] = None
@@ -254,9 +279,9 @@ def transcribe_media_with_gemini(
 
         content_kind = "video" if source_type == SourceType.VIDEO else "audio"
         prompt = _VIDEO_PROMPT if source_type == SourceType.VIDEO else _AUDIO_PROMPT
-        interaction = client.interactions.create(
-            model=_GEMINI_MULTIMODAL_MODEL,
-            input=[
+        return _create_multimodal_interaction(
+            client,
+            [
                 {
                     "type": content_kind,
                     "uri": uploaded.uri,
@@ -265,7 +290,6 @@ def transcribe_media_with_gemini(
                 {"type": "text", "text": prompt},
             ],
         )
-        return (interaction.output_text or "").strip()
     finally:
         if uploaded is not None and getattr(uploaded, "name", None):
             try:
@@ -387,14 +411,13 @@ def extract_youtube_transcript(url: str, title: Optional[str] = None) -> tuple[s
     # 2) Fallback: Gemini native YouTube video understanding (works even when captions are disabled)
     if os.getenv("GEMINI_API_KEY", "").strip():
         client = _require_gemini_client()
-        interaction = client.interactions.create(
-            model=_GEMINI_MULTIMODAL_MODEL,
-            input=[
+        transcript_text = _create_multimodal_interaction(
+            client,
+            [
                 {"type": "video", "uri": canonical_url, "mime_type": "video/mp4"},
                 {"type": "text", "text": _VIDEO_PROMPT},
             ],
         )
-        transcript_text = (interaction.output_text or "").strip()
         if transcript_text:
             header = f"# {resolved_title}\nSource: {canonical_url}\n\n"
             return resolved_title, header + transcript_text

@@ -21,10 +21,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # LLM defaults (Gemini primary + Ollama optional fallback via OpenAI-compatible adapter)
+    # LLM defaults (Gemini Interactions API primary + OpenAI/Ollama optional fallback)
     llm_provider: str = "gemini"
-    llm_model: str = "gemini/gemini-2.5-flash"
-    escalation_model: str = "gemini/gemini-2.5-flash"
+    llm_model: str = "gemini/gemini-4-hydrogen"
+    escalation_model: str = "gemini/gemini-3.5-flash-lite"
 
     # Local ML models (run locally at $0 API cost)
     embedding_backend: str = "auto"  # "fastembed" | "hash" | "auto"

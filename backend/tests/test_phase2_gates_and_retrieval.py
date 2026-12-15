@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from app.config import Settings
 from app.ingestion.service import IngestionService
-from app.llm.adapter import resolve_provider_endpoint
+from app.llm.adapter import normalize_gemini_model_chain, resolve_provider_endpoint
 from app.models import (
     AtomicClaim,
     ClaimType,
@@ -82,6 +82,24 @@ def test_provider_endpoint_resolution_gemini_and_ollama(monkeypatch: pytest.Monk
     oll = resolve_provider_endpoint("ollama/qwen2.5:14b")
     assert oll.base_url == "http://localhost:11434/v1"
     assert oll.model_name == "qwen2.5:14b"
+
+
+def test_gemini_model_chain_auto_upgrades_deprecated_models() -> None:
+    assert normalize_gemini_model_chain("gemini-2.5-flash") == [
+        "gemini-4-hydrogen",
+        "gemini-3.5-flash-lite",
+    ]
+    assert normalize_gemini_model_chain("gemini-2.0-flash") == [
+        "gemini-4-hydrogen",
+        "gemini-3.5-flash-lite",
+    ]
+    assert normalize_gemini_model_chain("gemini-4-hydrogen") == [
+        "gemini-4-hydrogen",
+        "gemini-3.5-flash-lite",
+    ]
+    assert normalize_gemini_model_chain("gemini-3.5-flash-lite") == [
+        "gemini-3.5-flash-lite",
+    ]
 
 
 # === 2. Qualifier-Preserving Claim Decomposition ===
