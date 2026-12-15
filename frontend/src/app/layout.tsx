@@ -2,9 +2,23 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://verity-alpha-wheat.vercel.app"),
   title: "verity — Editorial Study & Writing Workspace",
   description:
-    "Ask notes, take source-locked practice quizzes, flip flashcards, build exam study sheets, and refine drafts in a quiet, editorial workspace.",
+    "Ask notes, take source-locked practice quizzes, flip spaced-repetition flashcards, grade recall with Feynman mode, and refine drafts in a quiet editorial workspace.",
+  openGraph: {
+    title: "verity — Editorial Study & Writing Workspace",
+    description:
+      "Every answer, practice quiz, and flashcard grounded in your exact class readings.",
+    images: ["/email-hero.jpg"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "verity — Editorial Study & Writing Workspace",
+    description:
+      "Every answer, practice quiz, and flashcard grounded in your exact class readings.",
+    images: ["/email-hero.jpg"],
+  },
 };
 
 export default function RootLayout({
