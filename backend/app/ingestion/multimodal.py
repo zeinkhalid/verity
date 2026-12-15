@@ -67,6 +67,22 @@ _VIDEO_PROMPT = (
     "- Output clean plain text / Markdown transcript only (no preamble or commentary)."
 )
 
+_YOUTUBE_STUDY_NOTES_PROMPT = (
+    "Create comprehensive, well-structured chronological study notes from this YouTube video for a student's exam workspace.\n"
+    "Rules:\n"
+    "- Summarize and explain the ideas in original, clear study prose — do NOT produce a verbatim word-for-word transcript.\n"
+    "- Organize chronologically with [MM:SS] section timestamps and clear Markdown headings.\n"
+    "- Preserve every key concept, definition, mechanism, formula, number, threshold, and comparison accurately.\n"
+    "- Include important definitions or diagrams shown on slides/whiteboards.\n"
+    "- Output clean Markdown study notes only (no preamble or conversational commentary)."
+)
+
+_YOUTUBE_OUTLINE_FALLBACK_PROMPT = (
+    "Summarize the main educational concepts, key takeaways, definitions, and factual points covered in this video "
+    "in your own original study notes (no verbatim quotes or lyric/script reproduction). "
+    "Use clear Markdown headings and concise declarative sentences."
+)
+
 _IMAGE_PROMPT = (
     "Extract all study content from this lecture slide, whiteboard photo, or textbook page.\n"
     "Rules:\n"
@@ -408,19 +424,40 @@ def extract_youtube_transcript(url: str, title: Optional[str] = None) -> tuple[s
         # Fall through to Gemini native YouTube video transcription if API key is present
         pass
 
-    # 2) Fallback: Gemini native YouTube video understanding (works even when captions are disabled)
+    # 2) Fallback: Gemini native YouTube video understanding using transformative study-notes prompts
+    # (avoids verbatim-transcript 'recitation' copyright blocks on public YouTube videos)
     if os.getenv("GEMINI_API_KEY", "").strip():
         client = _require_gemini_client()
-        transcript_text = _create_multimodal_interaction(
-            client,
-            [
-                {"type": "video", "uri": canonical_url, "mime_type": "video/mp4"},
-                {"type": "text", "text": _VIDEO_PROMPT},
-            ],
-        )
-        if transcript_text:
-            header = f"# {resolved_title}\nSource: {canonical_url}\n\n"
-            return resolved_title, header + transcript_text
+        last_exc: Optional[Exception] = None
+        for prompt_text in (_YOUTUBE_STUDY_NOTES_PROMPT, _YOUTUBE_OUTLINE_FALLBACK_PROMPT):
+            try:
+                notes_text = _create_multimodal_interaction(
+                    client,
+                    [
+                        {"type": "video", "uri": canonical_url, "mime_type": "video/mp4"},
+                        {"type": "text", "text": prompt_text},
+                    ],
+                )
+                if notes_text:
+                    header = f"# {resolved_title}\nSource: {canonical_url}\n\n"
+                    return resolved_title, header + notes_text
+            except Exception as exc:
+                last_exc = exc
+                if "recitation" in str(exc).lower() or "copyright" in str(exc).lower():
+                    continue
+                break
+
+        if last_exc is not None:
+            msg = str(last_exc).lower()
+            if "recitation" in msg or "copyright" in msg:
+                raise ValueError(
+                    "YouTube/Gemini blocked automatic extraction for this video due to copyright restrictions. "
+                    "Try a lecture or educational video, or copy the video's transcript and add it via '+ Paste'."
+                ) from last_exc
+            raise ValueError(
+                f"Could not extract study notes from this YouTube video ({type(last_exc).__name__}). "
+                "Check that the video is public, or paste its transcript via '+ Paste'."
+            ) from last_exc
 
     raise ValueError(
         "Could not fetch captions for this YouTube video (captions may be disabled) "
