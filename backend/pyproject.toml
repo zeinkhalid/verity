@@ -21,6 +21,7 @@ dependencies = [
     "python-docx>=1.1.0",
     "youtube-transcript-api>=1.2.0",
     "google-genai>=3.8.0",
+    "psycopg[binary]>=3.2.0",
 ]
 
 [project.optional-dependencies]

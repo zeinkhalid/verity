@@ -32,9 +32,11 @@ class Settings(BaseSettings):
     nli_backend: str = "auto"  # "onnx" | "transformers" | "heuristic" | "auto"
     nli_model: str = "Xenova/nli-deberta-v3-small"
 
-    # Embedded local storage
+    # Storage: embedded SQLite by default, or persistent PostgreSQL (Neon/Render/Supabase)
+    # when VERITY_DATABASE_URL or DATABASE_URL is set to a postgres:// / postgresql:// URI.
     data_dir: Path = Path("./data")
     db_path: Path = Path("./data/verity.db")
+    database_url: str = ""
 
     # Optional Google Sign-In OAuth Client ID (free via Google Cloud Console)
     google_client_id: str = ""

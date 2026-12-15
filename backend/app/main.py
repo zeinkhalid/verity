@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import sqlite3
 from pathlib import Path
@@ -43,6 +44,8 @@ from app.models import (
     CreateWorkspaceRequest,
     DocumentRecord,
     DocumentSummary,
+    FeynmanGradeRequest,
+    FeynmanGradeResponse,
     FlashcardRecord,
     GenerateFlashcardsRequest,
     GenerateQuizRequest,
@@ -69,8 +72,10 @@ from app.models import (
 )
 from app.retrieval.dual import DualEvidenceRetriever
 from app.retrieval.hybrid import HybridRetriever
+from app.storage.postgres_store import PostgresStore
 from app.storage.sqlite_store import SQLiteStore
 from app.storage.vector_store import Embedder, build_embedder
+from app.study.feynman import grade_feynman_explanation
 from app.study.generator import StudyGenerator
 from app.study.writing import analyze_writing, polish_writing
 from app.verification.nli import NLIScorer, build_nli_scorer
@@ -103,7 +108,17 @@ def create_app(
     url_extractor: UrlExtractor | None = None,
 ) -> FastAPI:
     cfg = config or default_settings
-    db = store or SQLiteStore(cfg.db_path)
+    if store is not None:
+        db = store
+        storage_backend = getattr(store, "backend_name", "sqlite")
+    else:
+        db_url = (cfg.database_url or os.getenv("DATABASE_URL", "")).strip()
+        if db_url.startswith(("postgres://", "postgresql://")):
+            db = PostgresStore(db_url)  # type: ignore[assignment]
+            storage_backend = "postgres"
+        else:
+            db = SQLiteStore(cfg.db_path)
+            storage_backend = "sqlite"
     secret = auth_secret or resolve_auth_secret(cfg.data_dir)
     verify_google_fn = google_verifier or (
         lambda id_token, client_id: verify_google_id_token(
@@ -200,6 +215,7 @@ def create_app(
     def health() -> dict[str, str | int]:
         return {
             "status": "ok",
+            "storage": storage_backend,
             "embedding_model": emb.model_name,
             "embedding_dim": emb.dimension,
             "nli_model": nli.model_name,
@@ -229,11 +245,13 @@ def create_app(
         )
         try:
             db.create_user(user)
-        except sqlite3.IntegrityError as exc:
-            raise HTTPException(
-                status_code=409,
-                detail="An account with this email already exists.",
-            ) from exc
+        except Exception as exc:
+            if isinstance(exc, sqlite3.IntegrityError) or "unique" in str(exc).lower() or "duplicate" in str(exc).lower():
+                raise HTTPException(
+                    status_code=409,
+                    detail="An account with this email already exists.",
+                ) from exc
+            raise
 
         # Give every new user a clean starter notebook
         db.create_workspace(WorkspaceRecord(owner_id=user.user_id, name="My Notebook"))
@@ -587,10 +605,39 @@ def create_app(
         current_user: UserRecord = Depends(get_current_user),
     ) -> FlashcardRecord:
         require_owned_workspace(workspace_id, current_user)
-        updated = db.update_flashcard_mastered(workspace_id, card_id, payload.mastered)
+        if payload.rating is not None:
+            updated = db.review_flashcard(workspace_id, card_id, payload.rating)
+        elif payload.mastered is not None:
+            updated = db.update_flashcard_mastered(workspace_id, card_id, payload.mastered)
+        else:
+            raise HTTPException(
+                status_code=422,
+                detail="Provide either 'rating' (again|hard|good|easy) or 'mastered' (bool).",
+            )
         if updated is None:
             raise HTTPException(status_code=404, detail="Flashcard not found")
         return updated
+
+    @app.post(
+        "/api/workspaces/{workspace_id}/feynman",
+        response_model=FeynmanGradeResponse,
+    )
+    async def grade_feynman_route(
+        workspace_id: str,
+        payload: FeynmanGradeRequest,
+        current_user: UserRecord = Depends(get_current_user),
+    ) -> FeynmanGradeResponse:
+        require_owned_workspace(workspace_id, current_user)
+        return await run_in_threadpool(
+            grade_feynman_explanation,
+            store=db,
+            retriever=retriever,
+            workspace_id=workspace_id,
+            topic=payload.topic,
+            student_explanation=payload.student_explanation,
+            llm_client=llm,
+            model=cfg.llm_model,
+        )
 
     @app.delete(
         "/api/workspaces/{workspace_id}/flashcards/{card_id}",

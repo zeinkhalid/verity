@@ -4,10 +4,12 @@ import type {
   DemoPackMeta,
   DocumentRecord,
   EvalReport,
+  FeynmanGradeResponse,
   FlashcardRecord,
   NoteRecord,
   QuizSet,
   ReplayBundle,
+  SpacedRating,
   UserPublic,
   WorkspaceRecord,
   WritingAnalysisResponse,
@@ -512,6 +514,41 @@ export async function updateLiveFlashcard(
   });
   if (!res.ok) {
     throw new Error(await extractErrorDetail(res, "Failed to update flashcard."));
+  }
+  return res.json();
+}
+
+export async function rateLiveFlashcard(
+  workspaceId: string,
+  cardId: string,
+  rating: SpacedRating
+): Promise<FlashcardRecord> {
+  const res = await authFetch(`/api/workspaces/${workspaceId}/flashcards/${cardId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rating }),
+  });
+  if (!res.ok) {
+    throw new Error(await extractErrorDetail(res, "Failed to schedule flashcard review."));
+  }
+  return res.json();
+}
+
+export async function gradeLiveFeynman(
+  workspaceId: string,
+  topic: string,
+  studentExplanation: string
+): Promise<FeynmanGradeResponse> {
+  const res = await authFetch(`/api/workspaces/${workspaceId}/feynman`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      topic: topic.trim(),
+      student_explanation: studentExplanation.trim(),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(await extractErrorDetail(res, "Failed to grade your explanation."));
   }
   return res.json();
 }

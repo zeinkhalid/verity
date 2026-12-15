@@ -20,12 +20,15 @@ Students increasingly rely on general-purpose AI tools (ChatGPT, NotebookLM, gen
 Designed with a calm, minimalist **editorial light aesthetic** (`#FAF9F6` Warm Off-White, `#F3F1EC` Soft Linen, `#1E221A` Deep Forest-Charcoal, `#4A5D4E` Editorial Sage) and clean sans-serif reading ergonomics, **verity** unifies five student workflows over one verifiable local backend:
 
 - **Multimodal Course Ingestion:** Upload **PowerPoint (`.pptx`, including speaker notes)**, **PDF (`.pdf`)**, **Word (`.docx`)**, **Markdown/Text/CSV**, **lecture audio/video (`.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm`)**, **whiteboard/slide photos (`.png`, `.jpg`, `.webp`)**, **YouTube lecture URLs** (instant captions + Gemini video fallback), and **web articles**.
-- **Ask Notes:** Ask questions across all uploaded class materials. Every sentence carries a calm clickable verification pill (`Verified`, `Sources Disagree`, `Missing Context`, `Contradicts Source`, `Not in Sources`) that scrolls the Source Reader to the exact highlighted passage.
-- **Practice Quiz:** Source-locked multiple-choice mock exams with instant feedback, score tracking, explanations, and 1-click **"Show in Source →"** jump links.
-- **3D Flashcards + Anki Export:** Active-recall flashcards with smooth 3D flip (`Space` / `←` / `→`), SQLite-persisted mastery progress, **All / Still Learning** filter, exact source links, and **1-click Export Anki `.csv`**.
-- **Exam Study Sheet + PDF/Markdown Export:** One-click verified bullet-point reviewer across all class readings, with **Export `.md`** and **Print / Save PDF** support.
-- **Writing Studio (Honest Stylometric Checker & Polisher):** Transparent `0–100` Naturalness Score measuring sentence length burstiness, Guiraud lexical diversity, passive voice rate, repetitive openers, and exact-offset AI clichés — paired with a **Natural / Academic / Concise** voice polisher showing Before → After metrics.
-- **Private Accounts & Isolation:** Built-in salted `scrypt` + HS256 JWT authentication and optional **Google Identity Services OAuth**, strictly isolating every user's classes, readings, notes, quizzes, and flashcards in SQLite.
+- **Ask Notes (Multi-Turn Verified Tutor):** Ask unlimited follow-ups across your full readings (with 1-click exam chips like *Most likely on exam* and *Find reading conflicts*). Powered by **Gemini 4 Hydrogen** via the official `google-genai` **Interactions API** with automatic circuit-breaker failover to **Gemini 3.5 Flash-Lite**. Every sentence carries a clickable verification badge (`Verified`, `Sources Disagree`, `Missing Context`, `Contradicts Source`, `Not in Sources`) linked to exact character offsets in the Source Reader.
+- **Practice Exam + Weak-Spot Drill + Feynman "Explain-It-Back" Mode:**
+  - **Multiple Choice Exam Mode:** Choose **5 / 10 / 15** Bloom's-taxonomy conceptual questions with realistic exam traps, keyboard shortcuts (`1–4` / `Enter`), Exam Readiness score (`%`), missed-question source links, and 1-click **`Drill Missed Only`** weak-spot loop.
+  - **Feynman Explain-It-Back Grader:** Teach a concept *from memory* without peeking — **verity** scores your recall (`0–100`), highlights what you nailed, flags missed exam thresholds/exceptions, corrects inaccuracies with exact source citations, and reveals an A+ source-grounded model answer.
+- **3D Spaced-Repetition Flashcards (SM-2) + Anki Export:** Active-recall flashcards with 3D flip (`Space`), **Shuffle**, **SM-2 Spaced Repetition (`Again / Hard / Good / Easy`, keys `1–4`)**, **All / Due / Learning** filters, exact source links, and **1-click Export Anki `.csv`**.
+- **Full-Document Exam Study Sheet + PDF/Markdown Export:** Evenly samples the entire length of every reading to produce a verified exam reviewer, with **Export `.md`** and **Print / Save PDF**.
+- **Writing Studio (Honest Stylometric Checker & Diagnostic Polisher):** Transparent `0–100` Naturalness Score measuring sentence-length burstiness, Guiraud lexical diversity, passive voice rate, repetitive openers, and exact-offset AI clichés — feeding exact diagnostics into a **Natural / Academic / Concise** voice polisher with Before → After scoring.
+- **Private Accounts & Dual Storage (SQLite Local + Neon PostgreSQL Cloud):** Built-in salted `scrypt` + HS256 JWT auth and **Google OAuth**, responsive **mobile 3-pane switcher**, and automatic **PostgreSQL (`VERITY_DATABASE_URL`)** persistence for cloud deployments (with zero-config SQLite locally).
+- **60-Second Apple-Style Motion Studio (`/promo`):** Built-in 8-act interactive motion ad at `/promo` with Web Audio soundtrack and 1080p `16:9` / `9:16` MP4 export pipeline (`scripts/render_promo_mp4.py`).
 
 ---
 
@@ -125,6 +128,20 @@ npm install
 npm run dev
 ```
 Open `http://localhost:3000`, create an account (or sign in with Google), and start uploading lecture PDFs, PowerPoint decks, audio/video recordings, or YouTube links.
+
+### Cloud Deployment & Persistent Database (Vercel + Render + Free Neon Postgres)
+- **Live Demo:** `https://verity-alpha-wheat.vercel.app` (and 60s Motion Ad Studio at `/promo`)
+- **Same-Origin Proxy:** Next.js rewrites `/backend/*` → `NEXT_PUBLIC_API_URL/*` so browsers with strict tracker shields (Brave, Safari) never block cross-origin API calls.
+- **Permanent Cloud Storage (3-Minute Neon Setup):**
+  1. Create a free PostgreSQL database at [neon.tech](https://neon.tech) and copy the connection string (`postgresql://user:pass@host/neondb?sslmode=require`).
+  2. In Render → `verity-api` → **Environment**, add `VERITY_DATABASE_URL` with that URI and save.
+  3. On boot, **verity** automatically switches from ephemeral SQLite to `PostgresStore` (native `tsvector` + GIN full-text search + NumPy dense cosine retrieval) and reports `"storage": "postgres"` at `/health`.
+
+### 90-Second Portfolio Live Demo Script
+1. **0:00–0:20 (Hook):** Sign in with Google → load *BIO 201 · Sleep & Memory* (or upload a real `.pptx`). Show how **verity** keeps all sources inspectable on the right.
+2. **0:20–0:45 (Core Differentiator):** In **Ask Notes**, click *Find reading conflicts*. Click a highlighted `Sources Disagree` badge — the Source Reader snaps side-by-side to *Lecture 04* vs. *Chen & Patel Study* with exact character-offset highlighting.
+3. **0:45–1:10 (Exam Weapons):** Switch to **Practice Quiz → Explain Back (Feynman)**, type a short explanation from memory, and hit **Grade My Recall** to show the `0–100` score + missed exam details linked to exact quotes. Then flash **SM-2 Flashcards** (`Again / Hard / Good / Easy`) + Anki export.
+4. **1:10–1:30 (Writing Studio & Benchmarks):** Paste a robotic AI paragraph into **Writing** → show transparent burstiness & cliché flags → click **Polish** to show the live Naturalness jump (`14 → 73`, `0` clichés).
 
 ---
 

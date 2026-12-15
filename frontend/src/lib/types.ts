@@ -41,18 +41,46 @@ export interface QuizSet {
   created_at: string;
 }
 
+export type SpacedRating = "again" | "hard" | "good" | "easy";
+
 export interface FlashcardRecord {
   card_id: string;
   workspace_id: string;
   front: string;
   back: string;
   mastered: boolean;
+  repetitions?: number;
+  interval_days?: number;
+  ease_factor?: number;
+  next_review_at?: string | null;
   source_doc_id: string;
   source_doc_title: string;
   start_char: number;
   end_char: number;
   source_quote: string;
   created_at: string;
+}
+
+export interface FeynmanPoint {
+  point: string;
+  correction?: string | null;
+  source_doc_id?: string | null;
+  source_doc_title?: string | null;
+  start_char?: number | null;
+  end_char?: number | null;
+  source_quote?: string | null;
+}
+
+export interface FeynmanGradeResponse {
+  topic: string;
+  score: number;
+  readiness_label: string;
+  verdict_summary: string;
+  nailed_points: FeynmanPoint[];
+  missed_points: FeynmanPoint[];
+  inaccuracies: FeynmanPoint[];
+  model_answer: string;
+  used_llm: boolean;
 }
 
 export interface SourceFocusSpan {

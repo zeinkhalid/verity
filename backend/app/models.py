@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, model_validator
@@ -286,6 +286,10 @@ class FlashcardRecord(BaseModel):
     front: str = Field(min_length=2)
     back: str = Field(min_length=2)
     mastered: bool = False
+    repetitions: int = Field(default=0, ge=0)
+    interval_days: float = Field(default=0.0, ge=0.0)
+    ease_factor: float = Field(default=2.5, ge=1.3, le=3.5)
+    next_review_at: Optional[datetime] = None
     source_doc_id: str
     source_doc_title: str
     start_char: int = Field(ge=0)
@@ -300,7 +304,38 @@ class GenerateFlashcardsRequest(BaseModel):
 
 
 class UpdateFlashcardRequest(BaseModel):
-    mastered: bool
+    mastered: Optional[bool] = None
+    rating: Optional[Literal["again", "hard", "good", "easy"]] = None
+
+
+# === Feynman "Explain-It-Back" Active Recall Grader ===
+
+
+class FeynmanGradeRequest(BaseModel):
+    topic: str = Field(min_length=2, max_length=240)
+    student_explanation: str = Field(min_length=15, max_length=12000)
+
+
+class FeynmanPoint(BaseModel):
+    point: str = Field(min_length=3)
+    correction: Optional[str] = None
+    source_doc_id: Optional[str] = None
+    source_doc_title: Optional[str] = None
+    start_char: Optional[int] = None
+    end_char: Optional[int] = None
+    source_quote: Optional[str] = None
+
+
+class FeynmanGradeResponse(BaseModel):
+    topic: str
+    score: int = Field(ge=0, le=100)
+    readiness_label: str
+    verdict_summary: str
+    nailed_points: list[FeynmanPoint] = Field(default_factory=list)
+    missed_points: list[FeynmanPoint] = Field(default_factory=list)
+    inaccuracies: list[FeynmanPoint] = Field(default_factory=list)
+    model_answer: str
+    used_llm: bool = False
 
 
 # === Writing Studio (AI-Style Analyzer & Natural Voice Polisher) ===

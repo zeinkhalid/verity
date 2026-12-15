@@ -14,6 +14,7 @@ import {
   fetchCurrentUser,
   generateLiveFlashcards,
   generateLiveQuiz,
+  gradeLiveFeynman,
   ingestLiveTextDocument,
   ingestLiveUrlDocument,
   listLiveDocuments,
@@ -25,6 +26,7 @@ import {
   loadLiveDemoPack,
   loadStaticReplayBundle,
   logoutUser,
+  rateLiveFlashcard,
   runLiveQA,
   runLiveStudyReviewer,
   updateLiveFlashcard,
@@ -34,15 +36,18 @@ import type {
   AuditRunArtifact,
   ClaimVerdict,
   DocumentRecord,
+  FeynmanGradeResponse,
   FlashcardRecord,
   NoteRecord,
   QuizSet,
   SourceFocusSpan,
   SourceType,
+  SpacedRating,
   UserPublic,
   WorkspaceRecord,
 } from "@/lib/types";
 import { AuthScreen } from "@/components/AuthScreen";
+import { FeynmanPane } from "@/components/FeynmanPane";
 import { FlashcardsPane } from "@/components/FlashcardsPane";
 import { PracticeQuizPane } from "@/components/PracticeQuizPane";
 import { SourceReaderPane } from "@/components/SourceReaderPane";
@@ -166,6 +171,8 @@ export default function VerityStudyWorkspace() {
   const [currentUser, setCurrentUser] = useState<UserPublic | null>(null);
 
   const [activeTab, setActiveTab] = useState<StudyTab>("ask");
+  const [quizSubMode, setQuizSubMode] = useState<"mcq" | "feynman">("mcq");
+  const [mobilePane, setMobilePane] = useState<"sources" | "study" | "reader">("study");
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [workspace, setWorkspace] = useState<WorkspaceRecord | null>(null);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
@@ -177,6 +184,7 @@ export default function VerityStudyWorkspace() {
   const [qaRuns, setQaRuns] = useState<AuditRunArtifact[]>([]);
   const [reviewerRun, setReviewerRun] = useState<AuditRunArtifact | null>(null);
   const [activeQuiz, setActiveQuiz] = useState<QuizSet | null>(null);
+  const [feynmanResult, setFeynmanResult] = useState<FeynmanGradeResponse | null>(null);
   const [flashcards, setFlashcards] = useState<FlashcardRecord[]>([]);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -210,6 +218,7 @@ export default function VerityStudyWorkspace() {
     setForcedDocId(null);
     setQuestionText("");
     setReviewerTopic("");
+    setFeynmanResult(null);
 
     try {
       const [docs, wsNotes, runs, quizzes, cards] = await Promise.all([
@@ -531,6 +540,20 @@ export default function VerityStudyWorkspace() {
     }
   }
 
+  async function handleGradeFeynman(topic: string, explanation: string) {
+    if (!backendOnline || !workspace) return;
+    setBusyTab("quiz");
+    setErrorMsg(null);
+    try {
+      const graded = await gradeLiveFeynman(workspace.workspace_id, topic, explanation);
+      setFeynmanResult(graded);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not grade explanation.");
+    } finally {
+      setBusyTab(null);
+    }
+  }
+
   async function handleGenerateFlashcards(topic: string) {
     if (!backendOnline || !workspace) return;
     setBusyTab("flashcards");
@@ -551,11 +574,26 @@ export default function VerityStudyWorkspace() {
       prev.map((c) => (c.card_id === cardId ? { ...c, mastered } : c))
     );
     try {
-      await updateLiveFlashcard(workspace.workspace_id, cardId, mastered);
+      const updated = await updateLiveFlashcard(workspace.workspace_id, cardId, mastered);
+      setFlashcards((prev) =>
+        prev.map((c) => (c.card_id === cardId ? updated : c))
+      );
     } catch {
       setFlashcards((prev) =>
         prev.map((c) => (c.card_id === cardId ? { ...c, mastered: !mastered } : c))
       );
+    }
+  }
+
+  async function handleRateFlashcard(cardId: string, rating: SpacedRating) {
+    if (!workspace || !backendOnline) return;
+    try {
+      const updated = await rateLiveFlashcard(workspace.workspace_id, cardId, rating);
+      setFlashcards((prev) =>
+        prev.map((c) => (c.card_id === cardId ? updated : c))
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not schedule flashcard review.");
     }
   }
 
@@ -628,51 +666,56 @@ export default function VerityStudyWorkspace() {
     <div className="h-screen flex flex-col overflow-hidden bg-canvas text-ink">
       {!splashHidden && <VeritySplash exiting={splashExiting} />}
       {/* EDITORIAL TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-30 h-14 shrink-0 bg-canvas/95 backdrop-blur-sm border-b border-border px-gutter-xl flex items-center justify-between gap-gutter-md">
+      <header className="sticky top-0 z-30 min-h-14 py-2 lg:py-0 lg:h-14 shrink-0 bg-canvas/95 backdrop-blur-sm border-b border-border px-3 sm:px-gutter-xl flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:gap-gutter-md">
         {/* Left: Editorial verity wordmark + active class */}
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <VerityWordmark size="md" />
-          <span className="h-4 w-px bg-border shrink-0" aria-hidden="true" />
-          <span className="font-body text-body-sm text-ink-secondary truncate">
+          <span className="hidden sm:inline h-4 w-px bg-border shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline font-body text-body-sm text-ink-secondary truncate max-w-[160px] xl:max-w-none">
             {workspace?.name ?? "Study Workspace"}
           </span>
         </div>
 
-        {/* Center: Clean Editorial 5-Tab Segmented Control */}
-        <div
-          role="tablist"
-          aria-label="Study tools"
-          className="relative grid grid-cols-5 p-1 rounded-full bg-surface border border-border shrink-0"
-        >
-          <span
-            aria-hidden="true"
-            style={{ transform: `translateX(${tabIndex * 100}%)` }}
-            className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(20%-1.6px)] rounded-full bg-card border border-border shadow-editorial transition-transform duration-300 ease-spring"
-          />
-          {STUDY_TABS.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                role="tab"
-                aria-selected={active}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md whitespace-nowrap transition-colors duration-state-change ${
-                  active
-                    ? "text-ink"
-                    : "text-ink-secondary hover:text-ink"
-                }`}
-              >
-                <TabIcon id={tab.id} active={active} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Center: Clean Editorial 5-Tab Segmented Control (scrollable on mobile) */}
+        <div className="order-3 lg:order-2 w-full lg:w-auto overflow-x-auto pb-0.5 lg:pb-0">
+          <div
+            role="tablist"
+            aria-label="Study tools"
+            className="relative grid grid-cols-5 p-1 rounded-full bg-surface border border-border min-w-[440px] lg:min-w-0 shrink-0"
+          >
+            <span
+              aria-hidden="true"
+              style={{ transform: `translateX(${tabIndex * 100}%)` }}
+              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(20%-1.6px)] rounded-full bg-card border border-border shadow-editorial transition-transform duration-300 ease-spring"
+            />
+            {STUDY_TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setMobilePane("study");
+                  }}
+                  className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-label text-[12px] sm:text-label-md whitespace-nowrap transition-colors duration-state-change ${
+                    active
+                      ? "text-ink"
+                      : "text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  <TabIcon id={tab.id} active={active} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Right: User Profile + Sign Out */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="order-2 lg:order-3 flex items-center gap-2 shrink-0">
           {currentUser && (
             <div className="flex items-center gap-2">
               <span
@@ -696,10 +739,46 @@ export default function VerityStudyWorkspace() {
         </div>
       </header>
 
+      {/* MOBILE PANE SWITCHER (phones & tablets < lg) */}
+      {activeTab !== "writing" && (
+        <div className="lg:hidden shrink-0 px-3 pt-2.5 flex items-center justify-center">
+          <div className="inline-grid grid-cols-3 w-full max-w-md rounded-full bg-surface border border-border p-0.5 text-[12px]">
+            {(
+              [
+                { id: "sources", label: `Sources (${documents.length})` },
+                { id: "study", label: STUDY_TABS.find((t) => t.id === activeTab)?.label ?? "Study" },
+                { id: "reader", label: "Source Reader" },
+              ] as const
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setMobilePane(p.id)}
+                className={`py-1.5 px-2 rounded-full font-label transition-colors ${
+                  mobilePane === p.id
+                    ? "bg-card text-ink border border-border shadow-editorial"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* 3-COLUMN EDITORIAL WORKSPACE */}
-      <main className="flex-1 flex flex-col lg:flex-row min-h-0 p-gutter-lg gap-gutter-lg overflow-hidden">
+      <main className="flex-1 flex flex-col lg:flex-row min-h-0 p-3 sm:p-gutter-lg gap-gutter-lg overflow-hidden">
         {/* 1. LEFT SIDEBAR (Soft Linen Surface) */}
-        <aside className="w-full lg:w-[252px] shrink-0 bg-surface rounded-lg border border-border p-4 flex flex-col justify-between gap-gutter-lg overflow-y-auto">
+        <aside
+          className={`${
+            activeTab !== "writing" && mobilePane !== "sources"
+              ? "hidden lg:flex"
+              : "flex"
+          } ${
+            activeTab === "writing" ? "hidden lg:flex" : ""
+          } flex-1 lg:flex-none w-full lg:w-[252px] shrink-0 bg-surface rounded-lg border border-border p-4 flex-col justify-between gap-gutter-lg overflow-y-auto`}
+        >
           <div className="flex flex-col gap-6">
             {/* MY CLASSES */}
             {backendOnline && (
@@ -1024,7 +1103,9 @@ export default function VerityStudyWorkspace() {
             {/* 2. CENTER PANE (45% — Pure White Editorial Card) */}
             <section
               aria-label="Active Study Tool"
-              className="w-full lg:w-[45%] shrink-0 bg-card rounded-lg border border-border shadow-editorial flex flex-col min-w-0 overflow-hidden"
+              className={`${
+                mobilePane !== "study" ? "hidden lg:flex" : "flex"
+              } flex-1 lg:flex-none w-full lg:w-[45%] shrink-0 bg-card rounded-lg border border-border shadow-editorial flex-col min-w-0 overflow-hidden`}
             >
               <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-gutter-lg">
                 {errorMsg && (
@@ -1111,17 +1192,67 @@ export default function VerityStudyWorkspace() {
                     )}
                   </div>
                 ) : activeTab === "quiz" ? (
-                  <PracticeQuizPane
-                    quiz={activeQuiz}
-                    generating={busyTab === "quiz"}
-                    hasSources={documents.length > 0}
-                    onGenerate={handleGenerateQuiz}
-                    onJumpToSource={(span) => {
-                      setSelectedClaim(null);
-                      setForcedDocId(null);
-                      setActiveSpan(span);
-                    }}
-                  />
+                  <div className="flex flex-col h-full gap-4">
+                    {/* Sub-mode switcher: Multiple Choice Exam vs Feynman Explain-It-Back */}
+                    <div className="flex items-center justify-between gap-2 pb-1 border-b border-border/70">
+                      <div className="inline-flex rounded-full bg-surface border border-border p-0.5 text-[12px]">
+                        <button
+                          type="button"
+                          onClick={() => setQuizSubMode("mcq")}
+                          className={`px-3 py-1 rounded-full font-label transition-colors ${
+                            quizSubMode === "mcq"
+                              ? "bg-card text-ink border border-border shadow-editorial"
+                              : "text-ink-secondary hover:text-ink"
+                          }`}
+                        >
+                          Multiple Choice
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setQuizSubMode("feynman")}
+                          className={`px-3 py-1 rounded-full font-label transition-colors ${
+                            quizSubMode === "feynman"
+                              ? "bg-card text-ink border border-border shadow-editorial"
+                              : "text-ink-secondary hover:text-ink"
+                          }`}
+                        >
+                          Explain Back (Feynman)
+                        </button>
+                      </div>
+                      <span className="hidden sm:inline font-label text-[11px] text-ink-muted uppercase tracking-[0.06em]">
+                        {quizSubMode === "mcq" ? "Exam Drill" : "Memory Grader"}
+                      </span>
+                    </div>
+
+                    {quizSubMode === "mcq" ? (
+                      <PracticeQuizPane
+                        quiz={activeQuiz}
+                        generating={busyTab === "quiz"}
+                        hasSources={documents.length > 0}
+                        onGenerate={handleGenerateQuiz}
+                        onJumpToSource={(span) => {
+                          setSelectedClaim(null);
+                          setForcedDocId(null);
+                          setActiveSpan(span);
+                          setMobilePane("reader");
+                        }}
+                      />
+                    ) : (
+                      <FeynmanPane
+                        result={feynmanResult}
+                        grading={busyTab === "quiz"}
+                        hasSources={documents.length > 0}
+                        onGrade={handleGradeFeynman}
+                        onReset={() => setFeynmanResult(null)}
+                        onJumpToSource={(span) => {
+                          setSelectedClaim(null);
+                          setForcedDocId(null);
+                          setActiveSpan(span);
+                          setMobilePane("reader");
+                        }}
+                      />
+                    )}
+                  </div>
                 ) : activeTab === "flashcards" ? (
                   <FlashcardsPane
                     workspaceName={workspace?.name ?? "Study Deck"}
@@ -1130,11 +1261,13 @@ export default function VerityStudyWorkspace() {
                     hasSources={documents.length > 0}
                     onGenerate={handleGenerateFlashcards}
                     onToggleMastered={handleToggleFlashcard}
+                    onRateCard={handleRateFlashcard}
                     onDeleteCard={handleDeleteFlashcard}
                     onJumpToSource={(span) => {
                       setSelectedClaim(null);
                       setForcedDocId(null);
                       setActiveSpan(span);
+                      setMobilePane("reader");
                     }}
                   />
                 ) : (
@@ -1363,17 +1496,23 @@ export default function VerityStudyWorkspace() {
             </section>
 
             {/* 3. RIGHT PANE — EDITORIAL SOURCE READER */}
-            <SourceReaderPane
-              documents={documents}
-              activeSpan={activeSpan}
-              activeClaim={selectedClaim}
-              forcedDocId={forcedDocId}
-              onSelectDoc={(docId) => {
-                setActiveSpan(null);
-                setForcedDocId(docId);
-              }}
-              onSaveQuoteNote={backendOnline ? handleSaveNote : undefined}
-            />
+            <div
+              className={`${
+                mobilePane !== "reader" ? "hidden lg:flex" : "flex"
+              } flex-1 min-w-0 min-h-0 flex-col`}
+            >
+              <SourceReaderPane
+                documents={documents}
+                activeSpan={activeSpan}
+                activeClaim={selectedClaim}
+                forcedDocId={forcedDocId}
+                onSelectDoc={(docId) => {
+                  setActiveSpan(null);
+                  setForcedDocId(docId);
+                }}
+                onSaveQuoteNote={backendOnline ? handleSaveNote : undefined}
+              />
+            </div>
           </>
         )}
       </main>

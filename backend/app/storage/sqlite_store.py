@@ -6,7 +6,7 @@ import re
 import sqlite3
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator, Optional
 
@@ -40,6 +40,54 @@ class RankedChunkHit:
     page_num: Optional[int]
     score: float
     rank: int
+
+
+def compute_sm2_schedule(
+    *,
+    repetitions: int,
+    interval_days: float,
+    ease_factor: float,
+    rating: str,
+    now: Optional[datetime] = None,
+) -> tuple[int, float, float, datetime, bool]:
+    """Compute next SM-2 spaced-repetition state for ratings: again | hard | good | easy."""
+    ts = now or datetime.now(timezone.utc)
+    r = rating.strip().lower()
+    ef = max(1.3, min(3.5, float(ease_factor or 2.5)))
+    reps = max(0, int(repetitions or 0))
+    ivl = max(0.0, float(interval_days or 0.0))
+
+    if r == "again":
+        new_reps = 0
+        new_ivl = 0.0
+        new_ef = round(max(1.3, ef - 0.20), 2)
+        next_due = ts + timedelta(minutes=10)
+        mastered = False
+    elif r == "hard":
+        new_reps = reps + 1
+        new_ivl = 1.0 if reps == 0 else round(max(1.0, ivl * 1.2), 1)
+        new_ef = round(max(1.3, ef - 0.15), 2)
+        next_due = ts + timedelta(days=new_ivl)
+        mastered = False
+    elif r == "easy":
+        new_reps = reps + 1
+        new_ivl = 4.0 if reps == 0 else round(max(4.0, ivl * ef * 1.3), 1)
+        new_ef = round(min(3.0, ef + 0.15), 2)
+        next_due = ts + timedelta(days=new_ivl)
+        mastered = True
+    else:  # "good"
+        new_reps = reps + 1
+        if reps == 0:
+            new_ivl = 1.0
+        elif reps == 1:
+            new_ivl = 6.0
+        else:
+            new_ivl = round(max(1.0, ivl * ef), 1)
+        new_ef = round(ef, 2)
+        next_due = ts + timedelta(days=new_ivl)
+        mastered = new_reps >= 2
+
+    return new_reps, new_ivl, new_ef, next_due, mastered
 
 
 def sanitize_fts5_query(raw_query: str) -> str:
@@ -183,6 +231,10 @@ class SQLiteStore:
                     front TEXT NOT NULL,
                     back TEXT NOT NULL,
                     mastered INTEGER NOT NULL DEFAULT 0,
+                    repetitions INTEGER NOT NULL DEFAULT 0,
+                    interval_days REAL NOT NULL DEFAULT 0.0,
+                    ease_factor REAL NOT NULL DEFAULT 2.5,
+                    next_review_at TEXT,
                     source_doc_id TEXT NOT NULL,
                     source_doc_title TEXT NOT NULL,
                     start_char INTEGER NOT NULL,
@@ -195,7 +247,7 @@ class SQLiteStore:
                 CREATE INDEX IF NOT EXISTS idx_flashcards_workspace ON flashcards(workspace_id, created_at DESC);
                 """
             )
-            # Safe schema migration for existing DBs created before auth
+            # Safe schema migration for existing DBs created before auth / SM-2
             cols = {
                 r["name"]
                 for r in conn.execute("PRAGMA table_info(workspaces)").fetchall()
@@ -205,6 +257,19 @@ class SQLiteStore:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_workspaces_owner ON workspaces(owner_id, created_at DESC)"
             )
+
+            fc_cols = {
+                r["name"]
+                for r in conn.execute("PRAGMA table_info(flashcards)").fetchall()
+            }
+            if "repetitions" not in fc_cols:
+                conn.execute("ALTER TABLE flashcards ADD COLUMN repetitions INTEGER NOT NULL DEFAULT 0")
+            if "interval_days" not in fc_cols:
+                conn.execute("ALTER TABLE flashcards ADD COLUMN interval_days REAL NOT NULL DEFAULT 0.0")
+            if "ease_factor" not in fc_cols:
+                conn.execute("ALTER TABLE flashcards ADD COLUMN ease_factor REAL NOT NULL DEFAULT 2.5")
+            if "next_review_at" not in fc_cols:
+                conn.execute("ALTER TABLE flashcards ADD COLUMN next_review_at TEXT")
 
     # === Users ===
 
@@ -773,7 +838,28 @@ class SQLiteStore:
             ).fetchall()
         return [QuizSet.model_validate_json(r["quiz_json"]) for r in rows]
 
-    # === Active-Recall Flashcards ===
+    # === Active-Recall Flashcards (SM-2 Spaced Repetition) ===
+
+    @staticmethod
+    def _row_to_flashcard(r: sqlite3.Row) -> FlashcardRecord:
+        next_rev = r["next_review_at"]
+        return FlashcardRecord(
+            card_id=r["card_id"],
+            workspace_id=r["workspace_id"],
+            front=r["front"],
+            back=r["back"],
+            mastered=bool(r["mastered"]),
+            repetitions=int(r["repetitions"] or 0),
+            interval_days=float(r["interval_days"] or 0.0),
+            ease_factor=float(r["ease_factor"] or 2.5),
+            next_review_at=datetime.fromisoformat(next_rev) if next_rev else None,
+            source_doc_id=r["source_doc_id"],
+            source_doc_title=r["source_doc_title"],
+            start_char=r["start_char"],
+            end_char=r["end_char"],
+            source_quote=r["source_quote"],
+            created_at=datetime.fromisoformat(r["created_at"]),
+        )
 
     def save_flashcards(self, cards: list[FlashcardRecord]) -> list[FlashcardRecord]:
         with self._connect() as conn:
@@ -782,10 +868,11 @@ class SQLiteStore:
                     """
                     INSERT OR REPLACE INTO flashcards (
                         card_id, workspace_id, front, back, mastered,
+                        repetitions, interval_days, ease_factor, next_review_at,
                         source_doc_id, source_doc_title, start_char, end_char,
                         source_quote, created_at
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         card.card_id,
@@ -793,6 +880,10 @@ class SQLiteStore:
                         card.front,
                         card.back,
                         1 if card.mastered else 0,
+                        card.repetitions,
+                        card.interval_days,
+                        card.ease_factor,
+                        card.next_review_at.isoformat() if card.next_review_at else None,
                         card.source_doc_id,
                         card.source_doc_title,
                         card.start_char,
@@ -814,22 +905,7 @@ class SQLiteStore:
                 """,
                 (workspace_id, limit),
             ).fetchall()
-        return [
-            FlashcardRecord(
-                card_id=r["card_id"],
-                workspace_id=r["workspace_id"],
-                front=r["front"],
-                back=r["back"],
-                mastered=bool(r["mastered"]),
-                source_doc_id=r["source_doc_id"],
-                source_doc_title=r["source_doc_title"],
-                start_char=r["start_char"],
-                end_char=r["end_char"],
-                source_quote=r["source_quote"],
-                created_at=datetime.fromisoformat(r["created_at"]),
-            )
-            for r in rows
-        ]
+        return [self._row_to_flashcard(r) for r in rows]
 
     def update_flashcard_mastered(
         self, workspace_id: str, card_id: str, mastered: bool
@@ -845,21 +921,45 @@ class SQLiteStore:
                 "SELECT * FROM flashcards WHERE workspace_id = ? AND card_id = ?",
                 (workspace_id, card_id),
             ).fetchone()
-        if not row:
-            return None
-        return FlashcardRecord(
-            card_id=row["card_id"],
-            workspace_id=row["workspace_id"],
-            front=row["front"],
-            back=row["back"],
-            mastered=bool(row["mastered"]),
-            source_doc_id=row["source_doc_id"],
-            source_doc_title=row["source_doc_title"],
-            start_char=row["start_char"],
-            end_char=row["end_char"],
-            source_quote=row["source_quote"],
-            created_at=datetime.fromisoformat(row["created_at"]),
-        )
+        return self._row_to_flashcard(row) if row else None
+
+    def review_flashcard(
+        self, workspace_id: str, card_id: str, rating: str
+    ) -> Optional[FlashcardRecord]:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM flashcards WHERE workspace_id = ? AND card_id = ?",
+                (workspace_id, card_id),
+            ).fetchone()
+            if not row:
+                return None
+            reps, ivl, ef, next_due, mastered = compute_sm2_schedule(
+                repetitions=int(row["repetitions"] or 0),
+                interval_days=float(row["interval_days"] or 0.0),
+                ease_factor=float(row["ease_factor"] or 2.5),
+                rating=rating,
+            )
+            conn.execute(
+                """
+                UPDATE flashcards
+                SET mastered = ?, repetitions = ?, interval_days = ?, ease_factor = ?, next_review_at = ?
+                WHERE workspace_id = ? AND card_id = ?
+                """,
+                (
+                    1 if mastered else 0,
+                    reps,
+                    ivl,
+                    ef,
+                    next_due.isoformat(),
+                    workspace_id,
+                    card_id,
+                ),
+            )
+            updated = conn.execute(
+                "SELECT * FROM flashcards WHERE workspace_id = ? AND card_id = ?",
+                (workspace_id, card_id),
+            ).fetchone()
+        return self._row_to_flashcard(updated) if updated else None
 
     def delete_flashcard(self, workspace_id: str, card_id: str) -> bool:
         with self._connect() as conn:

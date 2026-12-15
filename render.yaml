@@ -29,3 +29,6 @@ services:
         sync: false
       - key: VERITY_GOOGLE_CLIENT_ID
         sync: false
+      # Optional persistent PostgreSQL URI (e.g. free Neon Postgres) so data survives Render restarts
+      - key: VERITY_DATABASE_URL
+        sync: false
