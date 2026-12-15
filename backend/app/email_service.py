@@ -64,20 +64,24 @@ def build_login_email_content(
 
     if is_new_user:
         subject = "verity sign-in confirmation"
-        eyebrow = "Account & Sign-In"
-        headline = f"Hi {esc_first}, your account is ready."
+        eyebrow = "Account Ready"
+        headline_dark = "Welcome to"
+        headline_sage = f"verity, {esc_first}."
         intro = (
-            f"You have successfully signed in to <strong>verity</strong> using <strong>{esc_method}</strong> "
-            f"({esc_email}). Your study workspace is ready whenever you want to upload readings, review notes, or test your recall."
+            f"You're signed in via <strong>{esc_method}</strong> ({esc_email}). "
+            "Upload your slides, PDFs, or lectures — every answer, quiz, and flashcard stays linked to your exact sources."
         )
     else:
         subject = "verity sign-in confirmation"
-        eyebrow = "Sign-In Notice"
-        headline = f"Hi {esc_first}, you're signed in."
+        eyebrow = "Sign-In Confirmed"
+        headline_dark = "You're signed"
+        headline_sage = f"in, {esc_first}."
         intro = (
-            f"This is a quick confirmation that you signed in to <strong>verity</strong> using "
-            f"<strong>{esc_method}</strong> ({esc_email})."
+            f"Signed in via <strong>{esc_method}</strong> ({esc_email}). "
+            "Your readings, quizzes, and spaced-repetition flashcards are waiting right where you left them."
         )
+
+    hero_img_url = f"{esc_url}/email-hero.jpg"
 
     plain_text = (
         f"verity — Sign-in confirmation\n\n"
@@ -92,8 +96,7 @@ def build_login_email_content(
         f"constructive criticism; feel free to reply directly to this email anytime.\n"
     )
 
-    # Primary-inbox optimized minimalist editorial transactional email
-    # (lightweight HTML, high text ratio, single CTA, zero marketing/promo signals)
+    # Editorial two-card layout: top misty alpine hero photograph + pure white rounded editorial card
     html_body = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -101,72 +104,115 @@ def build_login_email_content(
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{html.escape(subject)}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#FAF9F6;color:#1E221A;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAF9F6;padding:28px 14px;">
+<body style="margin:0;padding:0;background-color:#F3F1EC;color:#1E221A;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F3F1EC;padding:24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px;background-color:#FFFFFF;border:1px solid #E4E1D8;border-top:4px solid #4A5D4E;border-radius:8px;overflow:hidden;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
 
-          <!-- Top Minimalist Wordmark Row -->
+          <!-- 1. TOP FLOATING EDITORIAL HERO PHOTOGRAPH CARD -->
           <tr>
-            <td style="padding:24px 30px 16px 30px;border-bottom:1px solid #F0EDE5;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <td style="padding-bottom:14px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-radius:16px;overflow:hidden;background-color:#26342A;">
                 <tr>
-                  <td align="left" style="vertical-align:middle;">
-                    <span style="font-size:22px;line-height:1;color:#1E221A;letter-spacing:-0.03em;">
-                      <em style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;">ve</em><span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-weight:700;">rity</span>
-                    </span>
-                  </td>
-                  <td align="right" style="vertical-align:middle;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#4A5D4E;font-weight:600;">
-                    {eyebrow}
+                  <td style="padding:0;line-height:0;font-size:0;">
+                    <a href="{esc_url}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;">
+                      <img src="{hero_img_url}" alt="verity — Editorial Study Workspace" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;" />
+                    </a>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
 
-          <!-- Main Transactional Content -->
+          <!-- 2. BOTTOM FLOATING PURE WHITE EDITORIAL CARD -->
           <tr>
-            <td style="padding:26px 30px 24px 30px;font-size:14.5px;line-height:1.65;color:#2E322A;">
-              <h1 style="margin:0 0 12px 0;font-size:23px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:#1E221A;">
-                {headline}
-              </h1>
-              <p style="margin:0 0 20px 0;color:#454940;">
-                {intro}
-              </p>
-
-              <!-- Compact Sign-In Receipt Row -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #E4E1D8;border-bottom:1px solid #E4E1D8;margin:0 0 22px 0;">
+            <td>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border:1px solid #E6E3DA;border-radius:20px;overflow:hidden;">
                 <tr>
-                  <td style="padding:12px 0;font-size:12.5px;line-height:1.5;color:#5C6056;">
-                    <strong style="color:#1E221A;">Method:</strong> {esc_method}<br />
-                    <strong style="color:#1E221A;">Time:</strong> {date_str} &middot; {time_str}
-                  </td>
-                </tr>
-              </table>
+                  <td style="padding:34px 32px 30px 32px;">
 
-              <!-- Single Clean Primary Button -->
-              <p style="margin:0 0 24px 0;">
-                <a href="{esc_url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#1E221A;color:#FAF9F6;text-decoration:none;font-size:13.5px;font-weight:600;padding:11px 22px;border-radius:6px;">
-                  Open Workspace
-                </a>
-              </p>
+                    <!-- Wordmark + Quiet Status Pill -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:22px;">
+                      <tr>
+                        <td align="left" style="vertical-align:middle;">
+                          <span style="font-size:26px;line-height:1;color:#4A5D4E;letter-spacing:-0.03em;">
+                            <em style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;">ve</em><span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-weight:700;">rity</span>
+                          </span>
+                        </td>
+                        <td align="right" style="vertical-align:middle;">
+                          <span style="display:inline-block;background-color:#E8EDE9;color:#4A5D4E;font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;padding:5px 11px;border-radius:999px;">
+                            {eyebrow}
+                          </span>
+                        </td>
+                      </tr>
+                    </table>
 
-              <!-- Personal Project P.S. Note -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F3F1EC;border-left:3px solid #4A5D4E;border-radius:0 6px 6px 0;">
-                <tr>
-                  <td style="padding:14px 16px;font-size:13px;line-height:1.6;color:#454940;">
-                    <strong style="color:#1E221A;">P.S.</strong> This is a personal project built by <strong style="color:#1E221A;">Zein Khalid</strong>. Because it&rsquo;s an AI study tool, it can still make mistakes or be wrong &mdash; please double-check critical exam facts against your original readings. <strong style="color:#1E221A;">Zein Khalid is always open to honest feedback and constructive criticism</strong> &mdash; simply reply to this email anytime.
+                    <!-- Giant Two-Tone Tight-Tracked Editorial Headline -->
+                    <h1 style="margin:0 0 14px 0;font-size:38px;line-height:1.06;font-weight:700;letter-spacing:-0.035em;color:#1E221A;">
+                      {headline_dark}<br />
+                      <span style="color:#4A5D4E;">{headline_sage}</span>
+                    </h1>
+
+                    <!-- Editorial Subtitle -->
+                    <p style="margin:0 0 24px 0;font-size:14.5px;line-height:1.6;color:#5C6056;max-width:440px;">
+                      {intro}
+                    </p>
+
+                    <!-- Single Clean CTA + Sign-In Timestamp -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+                      <tr>
+                        <td align="left" style="vertical-align:middle;padding-right:16px;">
+                          <a href="{esc_url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#1E221A;color:#FAF9F6;text-decoration:none;font-size:13.5px;font-weight:600;padding:12px 24px;border-radius:999px;">
+                            Open Workspace &rarr;
+                          </a>
+                        </td>
+                        <td align="right" style="vertical-align:middle;font-size:11.5px;line-height:1.45;color:#8F9389;">
+                          <div style="color:#5C6056;font-weight:600;">{date_str}</div>
+                          <div>{time_str}</div>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- 3 Rounded Soft-Linen Mini Pillars (matching reference 3-pill footer row) -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+                      <tr>
+                        <td width="32%" style="background-color:#F5F4F0;border-radius:12px;padding:13px 14px;vertical-align:top;">
+                          <div style="font-size:10.5px;color:#8F9389;font-weight:600;letter-spacing:0.04em;margin-bottom:4px;">01 &middot; SOURCES</div>
+                          <div style="font-size:13px;color:#1E221A;font-weight:700;">Ask &amp; Verify</div>
+                        </td>
+                        <td width="2%">&nbsp;</td>
+                        <td width="32%" style="background-color:#F5F4F0;border-radius:12px;padding:13px 14px;vertical-align:top;">
+                          <div style="font-size:10.5px;color:#8F9389;font-weight:600;letter-spacing:0.04em;margin-bottom:4px;">02 &middot; RECALL</div>
+                          <div style="font-size:13px;color:#1E221A;font-weight:700;">Quiz &amp; Feynman</div>
+                        </td>
+                        <td width="2%">&nbsp;</td>
+                        <td width="32%" style="background-color:#F5F4F0;border-radius:12px;padding:13px 14px;vertical-align:top;">
+                          <div style="font-size:10.5px;color:#8F9389;font-weight:600;letter-spacing:0.04em;margin-bottom:4px;">03 &middot; RETAIN</div>
+                          <div style="font-size:13px;color:#1E221A;font-weight:700;">SM-2 Cards</div>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Personal Project P.S. Note -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F4F0;border-left:3px solid #4A5D4E;border-radius:0 10px 10px 0;">
+                      <tr>
+                        <td style="padding:14px 16px;font-size:12.5px;line-height:1.6;color:#4C5047;">
+                          <strong style="color:#1E221A;">P.S.</strong> This is a personal project built by <strong style="color:#1E221A;">Zein Khalid</strong>. Because it&rsquo;s an evolving AI study tool, it can still make mistakes or get things wrong &mdash; please double-check critical exam facts against your original readings. <strong style="color:#1E221A;">Zein Khalid is always open to honest feedback and constructive criticism</strong> &mdash; simply reply to this email anytime!
+                        </td>
+                      </tr>
+                    </table>
+
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
 
-          <!-- Quiet Transactional Footer -->
+          <!-- Quiet Minimal Footer -->
           <tr>
-            <td style="padding:14px 30px 18px 30px;background-color:#FAF9F6;border-top:1px solid #E4E1D8;font-size:11.5px;line-height:1.5;color:#8F9389;">
-              Sent to {esc_email} &middot; If you didn&rsquo;t sign in to verity, you can safely ignore this message.
+            <td align="center" style="padding:16px 12px 4px 12px;font-size:11px;line-height:1.5;color:#8F9389;">
+              Sent to {esc_email} &middot; Built by Zein Khalid &middot; If this wasn&rsquo;t you, you can safely ignore this email.
             </td>
           </tr>
 
