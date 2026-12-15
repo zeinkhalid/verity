@@ -203,6 +203,7 @@ export default function VerityStudyWorkspace() {
   const [urlInput, setUrlInput] = useState<string>("");
   const [urlTitle, setUrlTitle] = useState<string>("");
   const [ingestingStatus, setIngestingStatus] = useState<string | null>(null);
+  const [signOutModalOpen, setSignOutModalOpen] = useState<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(true);
   const [busyTab, setBusyTab] = useState<StudyTab | null>(null);
@@ -329,6 +330,7 @@ export default function VerityStudyWorkspace() {
   }
 
   function handleSignOut() {
+    setSignOutModalOpen(false);
     logoutUser();
     setCurrentUser(null);
     setWorkspaces([]);
@@ -729,7 +731,7 @@ export default function VerityStudyWorkspace() {
               </span>
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={() => setSignOutModalOpen(true)}
                 className="px-2.5 py-1 rounded-full text-ink-secondary hover:text-status-error hover:bg-status-error-bg font-label text-label-md transition-colors duration-state-change"
               >
                 Sign Out
@@ -1516,6 +1518,63 @@ export default function VerityStudyWorkspace() {
           </>
         )}
       </main>
+
+      {/* EDITORIAL SIGN-OUT CONFIRMATION MODAL */}
+      {signOutModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="signout-dialog-title"
+          onClick={() => setSignOutModalOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setSignOutModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-up"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-card rounded-lg border border-border shadow-editorial p-6 space-y-5 animate-pop-in"
+          >
+            <div className="space-y-1.5">
+              <p className="font-label text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+                Confirm Sign Out
+              </p>
+              <h2
+                id="signout-dialog-title"
+                className="font-editorial text-[26px] leading-tight text-ink"
+              >
+                Sign out of <em className="italic">ve</em>rity?
+              </h2>
+              <p className="font-body text-body-sm text-ink-secondary leading-relaxed">
+                {currentUser?.email ? (
+                  <>
+                    Signed in as <span className="text-ink font-medium">{currentUser.email}</span>.{" "}
+                  </>
+                ) : null}
+                Your notebooks, uploaded readings, quizzes, and flashcards stay safely saved in your account.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setSignOutModalOpen(false)}
+                className="px-4 py-2 rounded-full bg-surface border border-border hover:border-border-strong font-label text-label-md text-ink transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="px-4 py-2 rounded-full bg-status-error text-canvas hover:opacity-90 font-label text-label-md active:scale-[0.98] transition-all"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
