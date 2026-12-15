@@ -204,7 +204,10 @@ export default function VerityStudyWorkspace() {
   const [urlTitle, setUrlTitle] = useState<string>("");
   const [ingestingStatus, setIngestingStatus] = useState<string | null>(null);
   const [signOutModalOpen, setSignOutModalOpen] = useState<boolean>(false);
-  const [loginTransition, setLoginTransition] = useState<"idle" | "entering" | "fading">("idle");
+  const [authCurtain, setAuthCurtain] = useState<{
+    phase: "idle" | "entering" | "fading";
+    label: string;
+  }>({ phase: "idle", label: "" });
 
   const [loading, setLoading] = useState<boolean>(true);
   const [busyTab, setBusyTab] = useState<StudyTab | null>(null);
@@ -326,21 +329,28 @@ export default function VerityStudyWorkspace() {
   }, []);
 
   async function handleAuthenticated(user: UserPublic) {
-    setLoginTransition("entering");
+    const first = user.name?.trim().split(" ")[0];
+    setAuthCurtain({
+      phase: "entering",
+      label: first ? `Welcome back, ${first}` : "Preparing your workspace",
+    });
     setCurrentUser(user);
     // Load notebooks in parallel with a minimum serene dwell so the handoff never flashes or spikes
     await Promise.all([
       loadUserWorkspaces(true),
       new Promise((resolve) => setTimeout(resolve, 760)),
     ]);
-    setLoginTransition("fading");
+    setAuthCurtain((prev) => ({ ...prev, phase: "fading" }));
     setTimeout(() => {
-      setLoginTransition("idle");
+      setAuthCurtain({ phase: "idle", label: "" });
     }, 680);
   }
 
-  function handleSignOut() {
+  async function handleSignOut() {
     setSignOutModalOpen(false);
+    setAuthCurtain({ phase: "entering", label: "Signing you out safely..." });
+    // Let the calm curtain cover the workspace before clearing state so there is zero snap
+    await new Promise((resolve) => setTimeout(resolve, 520));
     logoutUser();
     setCurrentUser(null);
     setWorkspaces([]);
@@ -350,11 +360,17 @@ export default function VerityStudyWorkspace() {
     setQaRuns([]);
     setReviewerRun(null);
     setActiveQuiz(null);
+    setFeynmanResult(null);
     setFlashcards([]);
     setSelectedClaim(null);
     setActiveSpan(null);
     setForcedDocId(null);
     setErrorMsg(null);
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    setAuthCurtain((prev) => ({ ...prev, phase: "fading" }));
+    setTimeout(() => {
+      setAuthCurtain({ phase: "idle", label: "" });
+    }, 680);
   }
 
   async function handleCreateNotebook(e: React.FormEvent) {
@@ -647,18 +663,42 @@ export default function VerityStudyWorkspace() {
     [activeTab]
   );
 
-  // Auth Gate with smooth handwritten intro overlay
+  const curtainOverlay =
+    authCurtain.phase !== "idle" ? (
+      <div
+        aria-live="polite"
+        className={`fixed inset-0 z-50 bg-canvas flex flex-col items-center justify-center transition-all duration-[650ms] ease-spring ${
+          authCurtain.phase === "fading"
+            ? "opacity-0 scale-[1.015] pointer-events-none"
+            : "opacity-100 scale-100"
+        }`}
+      >
+        <div className="flex flex-col items-center text-center gap-3.5 animate-curtain-in">
+          <VerityWordmark size="lg" />
+          <div className="flex items-center gap-2 text-ink-secondary">
+            <span className="w-1.5 h-1.5 rounded-full bg-sage animate-soft-pulse" />
+            <p className="font-body text-body-sm">{authCurtain.label}</p>
+          </div>
+        </div>
+      </div>
+    ) : null;
+
+  // Auth Gate with smooth handwritten intro & sign-out handoff overlay
   if (!authChecked) {
     return <VeritySplash exiting={false} />;
   }
 
   if (backendOnline && !currentUser) {
+    const authRevealed = splashExiting && authCurtain.phase !== "entering";
     return (
       <>
         {!splashHidden && <VeritySplash exiting={splashExiting} />}
+        {curtainOverlay}
         <div
-          className={`transition-all duration-500 ease-spring ${
-            splashExiting ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
+          className={`transition-all duration-700 ease-spring ${
+            authRevealed
+              ? "opacity-100 translate-y-0 scale-100"
+              : "opacity-0 translate-y-2.5 scale-[0.992]"
           }`}
         >
           <AuthScreen onAuthenticated={handleAuthenticated} />
@@ -674,35 +714,12 @@ export default function VerityStudyWorkspace() {
       ? [reviewerRun]
       : [];
 
-  const workspaceRevealed = loginTransition !== "entering";
+  const workspaceRevealed = authCurtain.phase !== "entering";
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-canvas text-ink">
       {!splashHidden && <VeritySplash exiting={splashExiting} />}
-
-      {/* SERENE POST-LOGIN HANDOFF CURTAIN (eliminates abrupt spike after sign-in) */}
-      {loginTransition !== "idle" && (
-        <div
-          aria-live="polite"
-          className={`fixed inset-0 z-40 bg-canvas flex flex-col items-center justify-center transition-all duration-[650ms] ease-spring ${
-            loginTransition === "fading"
-              ? "opacity-0 scale-[1.015] pointer-events-none"
-              : "opacity-100 scale-100"
-          }`}
-        >
-          <div className="flex flex-col items-center text-center gap-3.5 animate-curtain-in">
-            <VerityWordmark size="lg" />
-            <div className="flex items-center gap-2 text-ink-secondary">
-              <span className="w-1.5 h-1.5 rounded-full bg-sage animate-soft-pulse" />
-              <p className="font-body text-body-sm">
-                {currentUser?.name
-                  ? `Welcome back, ${currentUser.name.split(" ")[0]}`
-                  : "Preparing your workspace"}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      {curtainOverlay}
 
       {/* EDITORIAL TOP NAVIGATION BAR */}
       <header
