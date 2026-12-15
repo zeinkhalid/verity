@@ -204,6 +204,7 @@ export default function VerityStudyWorkspace() {
   const [urlTitle, setUrlTitle] = useState<string>("");
   const [ingestingStatus, setIngestingStatus] = useState<string | null>(null);
   const [signOutModalOpen, setSignOutModalOpen] = useState<boolean>(false);
+  const [loginTransition, setLoginTransition] = useState<"idle" | "entering" | "fading">("idle");
 
   const [loading, setLoading] = useState<boolean>(true);
   const [busyTab, setBusyTab] = useState<StudyTab | null>(null);
@@ -325,8 +326,17 @@ export default function VerityStudyWorkspace() {
   }, []);
 
   async function handleAuthenticated(user: UserPublic) {
+    setLoginTransition("entering");
     setCurrentUser(user);
-    await loadUserWorkspaces(true);
+    // Load notebooks in parallel with a minimum serene dwell so the handoff never flashes or spikes
+    await Promise.all([
+      loadUserWorkspaces(true),
+      new Promise((resolve) => setTimeout(resolve, 760)),
+    ]);
+    setLoginTransition("fading");
+    setTimeout(() => {
+      setLoginTransition("idle");
+    }, 680);
   }
 
   function handleSignOut() {
@@ -664,11 +674,42 @@ export default function VerityStudyWorkspace() {
       ? [reviewerRun]
       : [];
 
+  const workspaceRevealed = loginTransition !== "entering";
+
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-canvas text-ink">
       {!splashHidden && <VeritySplash exiting={splashExiting} />}
+
+      {/* SERENE POST-LOGIN HANDOFF CURTAIN (eliminates abrupt spike after sign-in) */}
+      {loginTransition !== "idle" && (
+        <div
+          aria-live="polite"
+          className={`fixed inset-0 z-40 bg-canvas flex flex-col items-center justify-center transition-all duration-[650ms] ease-spring ${
+            loginTransition === "fading"
+              ? "opacity-0 scale-[1.015] pointer-events-none"
+              : "opacity-100 scale-100"
+          }`}
+        >
+          <div className="flex flex-col items-center text-center gap-3.5 animate-curtain-in">
+            <VerityWordmark size="lg" />
+            <div className="flex items-center gap-2 text-ink-secondary">
+              <span className="w-1.5 h-1.5 rounded-full bg-sage animate-soft-pulse" />
+              <p className="font-body text-body-sm">
+                {currentUser?.name
+                  ? `Welcome back, ${currentUser.name.split(" ")[0]}`
+                  : "Preparing your workspace"}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* EDITORIAL TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-30 min-h-14 py-2 lg:py-0 lg:h-14 shrink-0 bg-canvas/95 backdrop-blur-sm border-b border-border px-3 sm:px-gutter-xl flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:gap-gutter-md">
+      <header
+        className={`sticky top-0 z-30 min-h-14 py-2 lg:py-0 lg:h-14 shrink-0 bg-canvas/95 backdrop-blur-sm border-b border-border px-3 sm:px-gutter-xl flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:gap-gutter-md transition-all duration-700 ease-spring ${
+          workspaceRevealed ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1.5"
+        }`}
+      >
         {/* Left: Editorial verity wordmark + active class */}
         <div className="flex items-center gap-3 min-w-0">
           <VerityWordmark size="md" />
@@ -770,7 +811,14 @@ export default function VerityStudyWorkspace() {
       )}
 
       {/* 3-COLUMN EDITORIAL WORKSPACE */}
-      <main className="flex-1 flex flex-col lg:flex-row min-h-0 p-3 sm:p-gutter-lg gap-gutter-lg overflow-hidden">
+      <main
+        className={`flex-1 flex flex-col lg:flex-row min-h-0 p-3 sm:p-gutter-lg gap-gutter-lg overflow-hidden transition-all duration-700 ease-spring ${
+          workspaceRevealed
+            ? "opacity-100 translate-y-0 scale-100"
+            : "opacity-0 translate-y-3 scale-[0.992]"
+        }`}
+        style={{ transitionDelay: workspaceRevealed ? "70ms" : "0ms" }}
+      >
         {/* 1. LEFT SIDEBAR (Soft Linen Surface) */}
         <aside
           className={`${

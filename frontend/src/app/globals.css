@@ -9,7 +9,7 @@
 :root {
   color-scheme: light;
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-pop: cubic-bezier(0.34, 1.25, 0.64, 1);
+  --ease-pop: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Light Mode — Default */
   --v-canvas: 250 249 246; /* #FAF9F6 Warm Off-White */
@@ -61,7 +61,7 @@ body {
 @keyframes verityFadeUp {
   0% {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
@@ -72,11 +72,33 @@ body {
 @keyframes verityPopIn {
   0% {
     opacity: 0;
-    transform: translateY(-3px) scale(0.985);
+    transform: translateY(4px) scale(0.99);
   }
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes verityCurtainIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes veritySoftPulse {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
   }
 }
 
@@ -102,11 +124,19 @@ body {
 }
 
 .animate-fade-up {
-  animation: verityFadeUp 280ms var(--ease-spring) both;
+  animation: verityFadeUp 420ms var(--ease-spring) both;
 }
 
 .animate-pop-in {
-  animation: verityPopIn 200ms var(--ease-pop) both;
+  animation: verityPopIn 300ms var(--ease-pop) both;
+}
+
+.animate-curtain-in {
+  animation: verityCurtainIn 420ms var(--ease-spring) both;
+}
+
+.animate-soft-pulse {
+  animation: veritySoftPulse 1.6s ease-in-out infinite;
 }
 
 .animate-mark-pulse {
