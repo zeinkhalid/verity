@@ -32,3 +32,14 @@ services:
       # Optional persistent PostgreSQL URI (e.g. free Neon Postgres) so data survives Render restarts
       - key: VERITY_DATABASE_URL
         sync: false
+      # Optional styled sign-in email notifications (Brevo free API or Gmail SMTP App Password)
+      - key: VERITY_APP_URL
+        value: https://verity-alpha-wheat.vercel.app
+      - key: VERITY_EMAIL_FROM
+        sync: false
+      - key: VERITY_BREVO_API_KEY
+        sync: false
+      - key: VERITY_SMTP_USER
+        sync: false
+      - key: VERITY_SMTP_APP_PASSWORD
+        sync: false

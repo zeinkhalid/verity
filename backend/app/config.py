@@ -41,6 +41,18 @@ class Settings(BaseSettings):
     # Optional Google Sign-In OAuth Client ID (free via Google Cloud Console)
     google_client_id: str = ""
 
+    # Optional Sign-In Email Notifications (Brevo HTTP API, Resend HTTP API, or Gmail SMTP)
+    app_url: str = "https://verity-alpha-wheat.vercel.app"
+    email_from: str = ""
+    email_from_name: str = "verity by Zein Khalid"
+    email_reply_to: str = ""
+    brevo_api_key: str = ""
+    resend_api_key: str = ""
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_app_password: str = ""
+
     # Production CORS (comma-separated explicit origins + optional regex for Vercel previews)
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     cors_origin_regex: str = r"https://.*\.vercel\.app"

@@ -228,3 +228,64 @@ def test_google_oauth_sign_in_and_security_checks(tmp_path: Path) -> None:
         ).status_code
         == 401
     )
+
+
+def test_google_sign_in_triggers_editorial_email_with_zein_ps_note(tmp_path: Path) -> None:
+    from app.email_service import build_login_email_content
+
+    sent: list[tuple[str, str, str, bool]] = []
+
+    def _capture_email(to_email: str, name: str, method: str, is_new: bool) -> bool:
+        sent.append((to_email, name, method, is_new))
+        return True
+
+    db_path = tmp_path / "email_notify.db"
+    cfg = Settings(
+        db_path=db_path,
+        embedding_backend="hash",
+        nli_backend="heuristic",
+        google_client_id="email-test-client.apps.googleusercontent.com",
+    )
+
+    def _fake_google_verifier(id_token: str, expected_client_id: str) -> GoogleIdentity:
+        return GoogleIdentity(
+            sub="google-sub-email",
+            email="student@gmail.com",
+            name="Alex Rivera",
+        )
+
+    app = create_app(
+        config=cfg,
+        store=SQLiteStore(db_path),
+        embedder=HashEmbedder(dimension=384),
+        nli_scorer=LexicalHeuristicNLIScorer(),
+        llm_client=None,
+        auth_secret="email-test-secret",
+        google_verifier=_fake_google_verifier,
+        email_sender=_capture_email,
+    )
+    client = TestClient(app)
+
+    # First sign-in triggers welcome email (is_new=True)
+    r1 = client.post("/api/auth/google", json={"id_token": "x" * 30})
+    assert r1.status_code == 200
+    assert sent[-1] == ("student@gmail.com", "Alex Rivera", "Google Sign-In", True)
+
+    # Second sign-in triggers returning sign-in confirmation (is_new=False)
+    r2 = client.post("/api/auth/google", json={"id_token": "x" * 30})
+    assert r2.status_code == 200
+    assert sent[-1] == ("student@gmail.com", "Alex Rivera", "Google Sign-In", False)
+
+    # Verify editorial HTML & plain text content includes Zein Khalid's P.S. note
+    subject, plain, html_body = build_login_email_content(
+        user_name="Alex Rivera",
+        user_email="student@gmail.com",
+        auth_method="Google Sign-In",
+        is_new_user=False,
+    )
+    assert "verity" in subject.lower()
+    assert "Zein Khalid" in plain
+    assert "personal project" in plain.lower()
+    assert "Zein Khalid" in html_body
+    assert "Open Workspace" in html_body
+    assert "#FAF9F6" in html_body and "#1E221A" in html_body

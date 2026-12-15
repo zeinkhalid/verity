@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 from typing import Callable, Optional
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -29,6 +29,11 @@ from app.demo_loader import (
     LoadDemoPackResponse,
     list_demo_packs,
     load_demo_pack_into_workspace,
+)
+from app.email_service import (
+    LoginEmailSender,
+    detect_email_provider,
+    send_login_notification_email,
 )
 from app.ingestion.multimodal import MediaTranscriber
 from app.ingestion.normalizer import IngestionError, ScannedPDFError, UnsupportedFileTypeError
@@ -106,6 +111,7 @@ def create_app(
     google_verifier: Callable[[str, str], GoogleIdentity] | None = None,
     media_transcriber: MediaTranscriber | None = None,
     url_extractor: UrlExtractor | None = None,
+    email_sender: LoginEmailSender | None = None,
 ) -> FastAPI:
     cfg = config or default_settings
     if store is not None:
@@ -123,6 +129,15 @@ def create_app(
     verify_google_fn = google_verifier or (
         lambda id_token, client_id: verify_google_id_token(
             id_token, expected_client_id=client_id
+        )
+    )
+    send_email_fn: LoginEmailSender = email_sender or (
+        lambda to_email, user_name, auth_method, is_new: send_login_notification_email(
+            to_email=to_email,
+            user_name=user_name,
+            auth_method=auth_method,
+            is_new_user=is_new,
+            config=cfg,
         )
     )
     emb = embedder or build_embedder(
@@ -216,6 +231,7 @@ def create_app(
         return {
             "status": "ok",
             "storage": storage_backend,
+            "email_provider": detect_email_provider(cfg),
             "embedding_model": emb.model_name,
             "embedding_dim": emb.dimension,
             "nli_model": nli.model_name,
@@ -223,7 +239,10 @@ def create_app(
         }
 
     @app.post("/api/auth/register", response_model=AuthTokenResponse, status_code=201)
-    def register(payload: RegisterRequest) -> AuthTokenResponse:
+    def register(
+        payload: RegisterRequest,
+        background_tasks: BackgroundTasks,
+    ) -> AuthTokenResponse:
         email = payload.email.strip().lower()
         if "@" not in email or "." not in email.split("@")[-1]:
             raise HTTPException(status_code=422, detail="Please enter a valid email address.")
@@ -256,6 +275,10 @@ def create_app(
         # Give every new user a clean starter notebook
         db.create_workspace(WorkspaceRecord(owner_id=user.user_id, name="My Notebook"))
 
+        background_tasks.add_task(
+            send_email_fn, user.email, user.name, "Email Sign-Up", True
+        )
+
         token = create_access_token(user_id=user.user_id, email=user.email, secret=secret)
         return AuthTokenResponse(access_token=token, user=_to_public_user(user))
 
@@ -278,7 +301,10 @@ def create_app(
         )
 
     @app.post("/api/auth/google", response_model=AuthTokenResponse)
-    def login_with_google(payload: GoogleAuthRequest) -> AuthTokenResponse:
+    def login_with_google(
+        payload: GoogleAuthRequest,
+        background_tasks: BackgroundTasks,
+    ) -> AuthTokenResponse:
         client_id = cfg.google_client_id.strip()
         if not client_id:
             raise HTTPException(
@@ -291,7 +317,9 @@ def create_app(
             raise HTTPException(status_code=401, detail=str(exc)) from exc
 
         user = db.get_user_by_email(identity.email)
+        is_new_user = False
         if user is None:
+            is_new_user = True
             user = UserRecord(
                 name=identity.name,
                 email=identity.email,
@@ -299,6 +327,10 @@ def create_app(
             )
             db.create_user(user)
             db.create_workspace(WorkspaceRecord(owner_id=user.user_id, name="My Notebook"))
+
+        background_tasks.add_task(
+            send_email_fn, user.email, user.name, "Google Sign-In", is_new_user
+        )
 
         token = create_access_token(user_id=user.user_id, email=user.email, secret=secret)
         return AuthTokenResponse(access_token=token, user=_to_public_user(user))
