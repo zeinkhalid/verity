@@ -109,12 +109,14 @@ export function AuthScreen({
         },
       });
       googleBtnRef.current.innerHTML = "";
+      const availWidth = googleBtnRef.current.parentElement?.clientWidth ?? 320;
+      const btnWidth = Math.min(344, Math.max(240, Math.floor(availWidth)));
       gis.renderButton(googleBtnRef.current, {
         theme: "outline",
         size: "large",
         shape: "pill",
         text: "continue_with",
-        width: 344,
+        width: btnWidth,
       });
     }
 
@@ -157,17 +159,17 @@ export function AuthScreen({
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-canvas px-gutter-lg py-12 relative">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-canvas px-4 sm:px-gutter-lg py-8 sm:py-12 relative">
       {onBackToLanding && (
         <button
           type="button"
           onClick={onBackToLanding}
-          className="mb-5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface border border-border hover:border-border-strong font-label text-label-md text-ink-secondary hover:text-ink transition-colors"
+          className="mb-4 sm:mb-5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface border border-border hover:border-border-strong font-label text-label-md text-ink-secondary hover:text-ink transition-colors"
         >
           ← Back to home
         </button>
       )}
-      <div className="w-full max-w-[408px] bg-card rounded-xl border border-border shadow-editorial-md p-8 space-y-6 animate-fade-up">
+      <div className="w-full max-w-[408px] bg-card rounded-xl border border-border shadow-editorial-md p-5 sm:p-8 space-y-5 sm:space-y-6 animate-fade-up">
         {/* Editorial Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
           <VerityWordmark size="lg" />
@@ -323,7 +325,7 @@ export function AuthScreen({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Alex Rivera"
-                className="w-full rounded-md bg-surface border border-border px-3.5 py-2.5 font-body text-body-md text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none transition-all"
+                className="w-full rounded-md bg-surface border border-border px-3.5 py-2.5 font-body text-[16px] sm:text-body-md text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none transition-all"
               />
             </div>
           )}
@@ -342,7 +344,7 @@ export function AuthScreen({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@university.edu"
-              className="w-full rounded-md bg-surface border border-border px-3.5 py-2.5 font-body text-body-md text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none transition-all"
+              className="w-full rounded-md bg-surface border border-border px-3.5 py-2.5 font-body text-[16px] sm:text-body-md text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none transition-all"
             />
           </div>
 
@@ -363,7 +365,7 @@ export function AuthScreen({
               placeholder={
                 authTab === "register" ? "At least 6 characters" : "Enter your password"
               }
-              className="w-full rounded-md bg-surface border border-border px-3.5 py-2.5 font-body text-body-md text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none transition-all"
+              className="w-full rounded-md bg-surface border border-border px-3.5 py-2.5 font-body text-[16px] sm:text-body-md text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none transition-all"
             />
           </div>
 

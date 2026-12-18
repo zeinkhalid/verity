@@ -127,7 +127,7 @@ export function LandingPage({ onStartStudying, onSignIn }: Props) {
   const selectedClaim = DEMO_CLAIMS[activeClaimIdx] ?? DEMO_CLAIMS[1];
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col">
+    <div className="min-h-[100dvh] bg-canvas text-ink flex flex-col overflow-x-hidden">
       {/* STICKY EDITORIAL TOP BAR */}
       <header className="sticky top-0 z-30 h-16 bg-canvas/90 backdrop-blur-md border-b border-border/80">
         <div className="max-w-6xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
@@ -231,25 +231,26 @@ export function LandingPage({ onStartStudying, onSignIn }: Props) {
                 </span>
               </div>
 
-              <div className="inline-flex rounded-full bg-card border border-border p-0.5 text-[12px]">
+              <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto rounded-full bg-card border border-border p-0.5 text-[12px]">
                 {(
                   [
-                    { id: "ask", label: "Ask Notes" },
-                    { id: "feynman", label: "Feynman Grader" },
-                    { id: "flashcard", label: "SM-2 Flashcard" },
+                    { id: "ask", label: "Ask Notes", shortLabel: "Ask" },
+                    { id: "feynman", label: "Feynman Grader", shortLabel: "Feynman" },
+                    { id: "flashcard", label: "SM-2 Flashcard", shortLabel: "Flashcard" },
                   ] as const
                 ).map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setPreviewMode(tab.id)}
-                    className={`px-3 py-1 rounded-full font-label transition-colors ${
+                    className={`px-2.5 sm:px-3 py-1 rounded-full font-label text-center transition-colors ${
                       previewMode === tab.id
                         ? "bg-cta text-on-cta"
                         : "text-ink-secondary hover:text-ink"
                     }`}
                   >
-                    {tab.label}
+                    <span className="sm:hidden">{tab.shortLabel}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
                   </button>
                 ))}
               </div>

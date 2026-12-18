@@ -243,8 +243,8 @@ export function FlashcardsPane({
             type="text"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            placeholder="Optional chapter/topic (blank covers entire module)..."
-            className="flex-1 bg-transparent border-0 p-0 font-body text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none"
+            placeholder="Optional chapter/topic (blank = full module)..."
+            className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-[16px] sm:text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none"
           />
           <button
             type="submit"
@@ -377,7 +377,7 @@ export function FlashcardsPane({
             </div>
 
             {sourceTitles.length > 1 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-0.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 pb-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -424,13 +424,13 @@ export function FlashcardsPane({
                   onKeyDown={(e) => {
                     if (e.key === "Enter") setFlipped((f) => !f);
                   }}
-                  className={`flip-card cursor-pointer w-full min-h-[250px] ${
+                  className={`flip-card cursor-pointer w-full min-h-[268px] sm:min-h-[260px] ${
                     flipped ? "flip-card-flipped" : ""
                   }`}
                 >
                   {/* Front Face */}
-                  <div className="flip-face absolute inset-0 rounded-lg border border-border bg-surface p-6 shadow-editorial flex flex-col justify-between">
-                    <div className="flex items-center justify-between text-[11px] font-label text-ink-muted">
+                  <div className="flip-face absolute inset-0 rounded-lg border border-border bg-surface p-4 sm:p-6 shadow-editorial flex flex-col justify-between gap-2 overflow-y-auto">
+                    <div className="flex items-center justify-between text-[11px] font-label text-ink-muted shrink-0">
                       <span className="uppercase tracking-[0.08em]">
                         Prompt · {formatDueBadge(activeCard)}
                       </span>
@@ -438,25 +438,28 @@ export function FlashcardsPane({
                         {idx + 1} / {visibleCards.length}
                       </span>
                     </div>
-                    <p className="font-title text-title-md text-ink text-center leading-relaxed text-pretty my-auto px-3">
+                    <p className="font-title text-[16px] sm:text-title-md text-ink text-center leading-relaxed text-pretty my-auto px-1 sm:px-3">
                       {activeCard.front}
                     </p>
-                    <p className="text-center font-body text-[12px] text-ink-muted">
-                      Click or{" "}
-                      <kbd className="font-mono bg-card px-1.5 py-0.5 rounded border border-border text-ink">
-                        Space
-                      </kbd>{" "}
-                      to reveal answer
+                    <p className="text-center font-body text-[12px] text-ink-muted shrink-0">
+                      <span className="sm:hidden">Tap card to reveal answer</span>
+                      <span className="hidden sm:inline">
+                        Click or{" "}
+                        <kbd className="font-mono bg-card px-1.5 py-0.5 rounded border border-border text-ink">
+                          Space
+                        </kbd>{" "}
+                        to reveal answer
+                      </span>
                     </p>
                   </div>
 
                   {/* Back Face */}
-                  <div className="flip-face flip-back absolute inset-0 rounded-lg border border-sage/35 bg-sage-soft p-6 shadow-editorial flex flex-col justify-between">
-                    <div className="flex items-center justify-between text-[11px] font-label text-sage">
+                  <div className="flip-face flip-back absolute inset-0 rounded-lg border border-sage/35 bg-sage-soft p-4 sm:p-6 shadow-editorial flex flex-col justify-between gap-2 overflow-y-auto">
+                    <div className="flex items-center justify-between text-[11px] font-label text-sage shrink-0">
                       <span className="uppercase tracking-[0.08em]">Answer</span>
                       <span className="truncate max-w-[65%]">{activeCard.source_doc_title}</span>
                     </div>
-                    <p className="font-body text-body-md text-ink text-center leading-relaxed text-pretty my-auto px-3">
+                    <p className="font-body text-[14.5px] sm:text-body-md text-ink text-center leading-relaxed text-pretty my-auto px-1 sm:px-3">
                       {activeCard.back}
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-3">
@@ -500,13 +503,13 @@ export function FlashcardsPane({
                   <p className="text-center font-label text-[11px] uppercase tracking-[0.06em] text-ink-muted">
                     How well did you recall this? (Keys 1–4)
                   </p>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                     {RATING_OPTIONS.map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
                         onClick={() => applyRating(activeCard, opt.id)}
-                        className={`rounded-md border px-2 py-2 flex flex-col items-center gap-0.5 transition-all active:scale-[0.97] ${opt.cls}`}
+                        className={`min-h-[54px] rounded-md border px-1.5 sm:px-2 py-2 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-[0.97] ${opt.cls}`}
                       >
                         <span className="font-label text-[12px] font-medium">
                           {opt.label}

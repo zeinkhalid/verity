@@ -8,7 +8,7 @@ interface Props {
   generating: boolean;
   hasSources: boolean;
   onGenerate: (topic: string, numQuestions: number) => void;
-  onJumpToSource: (span: SourceFocusSpan) => void;
+  onJumpToSource: (span: SourceFocusSpan, openReader?: boolean) => void;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
@@ -65,14 +65,18 @@ export function PracticeQuizPane({
   function selectOption(q: QuizQuestion, optIdx: number) {
     if (answers[q.question_id] !== undefined) return;
     setAnswers((prev) => ({ ...prev, [q.question_id]: optIdx }));
-    onJumpToSource({
-      doc_id: q.source_doc_id,
-      doc_title: q.source_doc_title,
-      start_char: q.start_char,
-      end_char: q.end_char,
-      quote: q.source_quote,
-      tone: optIdx === q.correct_index ? "green" : "orange",
-    });
+    // Silently sync Source Reader on desktop without yanking mobile users out of the quiz
+    onJumpToSource(
+      {
+        doc_id: q.source_doc_id,
+        doc_title: q.source_doc_title,
+        start_char: q.start_char,
+        end_char: q.end_char,
+        quote: q.source_quote,
+        tone: optIdx === q.correct_index ? "green" : "orange",
+      },
+      false
+    );
   }
 
   // Rapid-fire exam keyboard shortcuts: 1-4 / A-D to answer, Enter / ArrowRight to advance
@@ -164,41 +168,43 @@ export function PracticeQuizPane({
           e.preventDefault();
           onGenerate(topic, numQuestions);
         }}
-        className="flex flex-wrap items-center gap-2 bg-surface border border-border rounded-full pl-4 pr-1.5 py-1.5 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/15 transition-all"
+        className="flex flex-col sm:flex-row sm:items-center gap-2 bg-surface border border-border rounded-2xl sm:rounded-full p-2 sm:pl-4 sm:pr-1.5 sm:py-1.5 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/15 transition-all"
       >
         <input
           type="text"
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          placeholder="Optional exam topic (or leave blank for full quiz)..."
-          className="flex-1 min-w-[140px] bg-transparent border-0 p-0 font-body text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none"
+          placeholder="Optional exam topic (blank = full quiz)..."
+          className="flex-1 min-w-0 bg-transparent border-0 px-1.5 sm:p-0 font-body text-[16px] sm:text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none"
         />
-        <div
-          className="inline-flex items-center rounded-full bg-card border border-border p-0.5 shrink-0"
-          role="group"
-          aria-label="Number of quiz questions"
-        >
-          {QUESTION_COUNTS.map((cnt) => (
-            <button
-              key={cnt}
-              type="button"
-              onClick={() => setNumQuestions(cnt)}
-              className={`px-2 py-0.5 rounded-full font-mono text-[11px] transition-colors ${
-                numQuestions === cnt
-                  ? "bg-sage-soft text-sage font-medium"
-                  : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              {cnt}Q
-            </button>
-          ))}
+        <div className="flex items-center justify-between sm:justify-end gap-2">
+          <div
+            className="inline-flex items-center rounded-full bg-card border border-border p-0.5 shrink-0"
+            role="group"
+            aria-label="Number of quiz questions"
+          >
+            {QUESTION_COUNTS.map((cnt) => (
+              <button
+                key={cnt}
+                type="button"
+                onClick={() => setNumQuestions(cnt)}
+                className={`px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-full font-mono text-[11px] transition-colors ${
+                  numQuestions === cnt
+                    ? "bg-sage-soft text-sage font-medium"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {cnt}Q
+              </button>
+            ))}
+          </div>
+          <button
+            type="submit"
+            className="px-4 sm:px-3.5 py-1.5 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md shrink-0 active:scale-[0.98] transition-all"
+          >
+            {allQuestions.length > 0 ? "New Quiz" : "Generate"}
+          </button>
         </div>
-        <button
-          type="submit"
-          className="px-3.5 py-1.5 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md shrink-0 active:scale-[0.98] transition-all"
-        >
-          {allQuestions.length > 0 ? "New Quiz" : "Generate"}
-        </button>
       </form>
 
       {/* Main Quiz Area */}
@@ -418,14 +424,17 @@ export function PracticeQuizPane({
                 <button
                   type="button"
                   onClick={() =>
-                    onJumpToSource({
-                      doc_id: currentQ.source_doc_id,
-                      doc_title: currentQ.source_doc_title,
-                      start_char: currentQ.start_char,
-                      end_char: currentQ.end_char,
-                      quote: currentQ.source_quote,
-                      tone: "blue",
-                    })
+                    onJumpToSource(
+                      {
+                        doc_id: currentQ.source_doc_id,
+                        doc_title: currentQ.source_doc_title,
+                        start_char: currentQ.start_char,
+                        end_char: currentQ.end_char,
+                        quote: currentQ.source_quote,
+                        tone: "blue",
+                      },
+                      true
+                    )
                   }
                   className="font-label text-label-md text-sage hover:underline shrink-0"
                 >

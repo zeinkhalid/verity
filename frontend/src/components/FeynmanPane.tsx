@@ -250,7 +250,7 @@ export function FeynmanPane({
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder="e.g. How naps affect memory after total sleep deprivation"
-          className="w-full bg-surface border border-border rounded-md px-3.5 py-2 font-body text-body-sm text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none transition-all"
+          className="w-full bg-surface border border-border rounded-md px-3.5 py-2.5 sm:py-2 font-body text-[16px] sm:text-body-sm text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none transition-all"
         />
       </div>
 
@@ -269,7 +269,7 @@ export function FeynmanPane({
           value={explanation}
           onChange={(e) => setExplanation(e.target.value)}
           placeholder="Write everything you remember: key mechanisms, exact numbers/conditions, exceptions, or differences between readings..."
-          className="flex-1 w-full bg-surface border border-border rounded-md p-3.5 font-body text-body-sm text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none resize-none leading-relaxed transition-all"
+          className="flex-1 w-full bg-surface border border-border rounded-md p-3.5 font-body text-[16px] sm:text-body-sm text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/15 focus:outline-none resize-none leading-relaxed transition-all"
         />
       </div>
 

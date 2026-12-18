@@ -12,6 +12,8 @@ interface Props {
   forcedDocId: string | null;
   onSelectDoc: (docId: string | null) => void;
   onSaveQuoteNote?: (title: string, content: string, docId?: string, quote?: string) => void;
+  mobileBackLabel?: string;
+  onMobileBack?: () => void;
 }
 
 interface HighlightRange {
@@ -288,6 +290,8 @@ export function SourceReaderPane({
   forcedDocId,
   onSelectDoc,
   onSaveQuoteNote,
+  mobileBackLabel,
+  onMobileBack,
 }: Props) {
   const docsById = useMemo(
     () => new Map(documents.map((d) => [d.doc_id, d])),
@@ -378,12 +382,29 @@ export function SourceReaderPane({
       aria-label="Source Reader"
       className="flex-1 min-w-0 bg-card rounded-lg border border-border shadow-editorial flex flex-col overflow-hidden"
     >
+      {/* Mobile Back Bar so students never feel stuck in Source Reader */}
+      {onMobileBack && (
+        <div className="lg:hidden px-4 py-2.5 bg-canvas border-b border-border flex items-center justify-between gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onMobileBack}
+            className="inline-flex items-center gap-1.5 font-label text-[13px] text-sage active:opacity-70 transition-opacity"
+          >
+            <span>←</span>
+            <span>Back to {mobileBackLabel ?? "Study"}</span>
+          </button>
+          <span className="font-label text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+            Source Proof
+          </span>
+        </div>
+      )}
+
       {/* Top Bar: Document Tabs + Save Note Button */}
-      <div className="px-6 pt-2 bg-surface border-b border-border flex items-center justify-between gap-4 shrink-0">
+      <div className="px-4 sm:px-6 pt-2 bg-surface border-b border-border flex items-center justify-between gap-3 shrink-0">
         <div
           role="tablist"
           aria-label="Source documents"
-          className="flex items-center gap-5 overflow-x-auto"
+          className="flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar"
         >
           {documents.length === 0 ? (
             <span className="py-2 font-label text-label-md text-ink-muted">
@@ -443,7 +464,7 @@ export function SourceReaderPane({
       {showConflictCallout && activeClaim && (
         <div
           key={activeClaim.claim.claim_id}
-          className="px-6 py-4 border-b border-border bg-surface/65 space-y-3 shrink-0 animate-fade-up"
+          className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border bg-surface/65 space-y-3 shrink-0 animate-fade-up"
         >
           <div className="flex items-center gap-2.5">
             <VerdictBadge verdict={activeClaim.verdict} />
@@ -501,7 +522,7 @@ export function SourceReaderPane({
       )}
 
       {/* Editorial Book-Like Reading Surface (clean rich typography, zero raw Markdown symbols) */}
-      <div className="flex-1 overflow-y-auto px-7 py-7 bg-card">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-7 py-5 sm:py-7 bg-card">
         {activeDoc ? (
           <div
             key={`${activeDoc.doc_id}:${highlight?.start ?? "doc"}`}

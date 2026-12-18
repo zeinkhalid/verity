@@ -65,12 +65,12 @@ import { WritingStudioView } from "@/components/WritingStudioPane";
 
 type StudyTab = "ask" | "quiz" | "flashcards" | "reviewer" | "writing";
 
-const STUDY_TABS: { id: StudyTab; label: string }[] = [
-  { id: "ask", label: "Ask Notes" },
-  { id: "quiz", label: "Practice Quiz" },
-  { id: "flashcards", label: "Flashcards" },
-  { id: "reviewer", label: "Study Sheet" },
-  { id: "writing", label: "Writing" },
+const STUDY_TABS: { id: StudyTab; label: string; shortLabel: string }[] = [
+  { id: "ask", label: "Ask Notes", shortLabel: "Ask" },
+  { id: "quiz", label: "Practice Quiz", shortLabel: "Quiz" },
+  { id: "flashcards", label: "Flashcards", shortLabel: "Cards" },
+  { id: "reviewer", label: "Study Sheet", shortLabel: "Guide" },
+  { id: "writing", label: "Writing", shortLabel: "Write" },
 ];
 
 const EXAM_QUICK_PROMPTS: { label: string; prompt: string }[] = [
@@ -809,34 +809,70 @@ export default function VerityStudyWorkspace() {
 
   const activeRuns = activeTab === "ask" ? qaRuns : [];
 
+  const activeTabMeta = useMemo(
+    () => STUDY_TABS.find((t) => t.id === activeTab) ?? STUDY_TABS[0],
+    [activeTab]
+  );
+
+  const hasActiveProof = Boolean(activeSpan || selectedClaim);
+
   const workspaceRevealed = authCurtain.phase !== "entering";
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-canvas text-ink">
+    <div className="h-[100dvh] flex flex-col overflow-hidden bg-canvas text-ink">
       {!splashHidden && <VeritySplash exiting={splashExiting} />}
       {curtainOverlay}
 
-      {/* EDITORIAL TOP NAVIGATION BAR */}
+      {/* EDITORIAL TOP NAVIGATION BAR (Slim single-row on mobile, 3-part on desktop) */}
       <header
-        className={`sticky top-0 z-30 min-h-14 py-2 lg:py-0 lg:h-14 shrink-0 bg-canvas/95 backdrop-blur-sm border-b border-border px-3 sm:px-gutter-xl flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:gap-gutter-md transition-all duration-700 ease-spring ${
+        className={`sticky top-0 z-30 h-13 sm:h-14 shrink-0 bg-canvas/95 backdrop-blur-sm border-b border-border px-3.5 sm:px-gutter-xl flex items-center justify-between gap-2 lg:gap-gutter-md transition-all duration-700 ease-spring ${
           workspaceRevealed ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1.5"
         }`}
       >
-        {/* Left: Editorial verity wordmark + active class */}
-        <div className="flex items-center gap-3 min-w-0">
+        {/* Left: Editorial verity wordmark + desktop class name / mobile Sources pill */}
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <VerityWordmark size="md" />
-          <span className="hidden sm:inline h-4 w-px bg-border shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline font-body text-body-sm text-ink-secondary truncate max-w-[160px] xl:max-w-none">
+          <span className="hidden lg:inline h-4 w-px bg-border shrink-0" aria-hidden="true" />
+          <span className="hidden lg:inline font-body text-body-sm text-ink-secondary truncate max-w-[160px] xl:max-w-none">
             {workspace?.name ?? "Study Workspace"}
           </span>
+
+          {/* Mobile: compact Sources drawer toggle */}
+          {activeTab !== "writing" && (
+            <button
+              type="button"
+              onClick={() =>
+                setMobilePane((p) => (p === "sources" ? "study" : "sources"))
+              }
+              className={`lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-label text-[12px] transition-colors ${
+                mobilePane === "sources"
+                  ? "bg-cta text-on-cta border-cta"
+                  : "bg-surface border-border text-ink"
+              }`}
+            >
+              <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h10" strokeLinecap="round" />
+              </svg>
+              <span>Sources</span>
+              <span
+                className={`font-mono text-[10.5px] px-1.5 rounded-full ${
+                  mobilePane === "sources"
+                    ? "bg-on-cta/20 text-on-cta"
+                    : "bg-card text-ink-secondary"
+                }`}
+              >
+                {documents.length}
+              </span>
+            </button>
+          )}
         </div>
 
-        {/* Center: Clean Editorial 5-Tab Segmented Control (scrollable on mobile) */}
-        <div className="order-3 lg:order-2 w-full lg:w-auto overflow-x-auto pb-0.5 lg:pb-0">
+        {/* Center (Desktop lg+): Clean Editorial 5-Tab Segmented Control */}
+        <div className="hidden lg:block">
           <div
             role="tablist"
             aria-label="Study tools"
-            className="relative grid grid-cols-5 p-1 rounded-full bg-surface border border-border min-w-[440px] lg:min-w-0 shrink-0"
+            className="relative grid grid-cols-5 p-1 rounded-full bg-surface border border-border shrink-0"
           >
             <span
               aria-hidden="true"
@@ -855,7 +891,7 @@ export default function VerityStudyWorkspace() {
                     setActiveTab(tab.id);
                     setMobilePane("study");
                   }}
-                  className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-label text-[12px] sm:text-label-md whitespace-nowrap transition-colors duration-state-change ${
+                  className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md whitespace-nowrap transition-colors duration-state-change ${
                     active
                       ? "text-ink"
                       : "text-ink-secondary hover:text-ink"
@@ -869,23 +905,47 @@ export default function VerityStudyWorkspace() {
           </div>
         </div>
 
-        {/* Right: User Profile + Sign Out */}
-        <div className="order-2 lg:order-3 flex items-center gap-2 shrink-0">
+        {/* Right: Mobile Reader toggle + User Profile / Sign Out */}
+        <div className="flex items-center gap-2 shrink-0">
+          {activeTab !== "writing" && documents.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setMobilePane((p) => (p === "reader" ? "study" : "reader"))
+              }
+              className={`lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-label text-[12px] transition-colors ${
+                mobilePane === "reader"
+                  ? "bg-cta text-on-cta border-cta"
+                  : hasActiveProof
+                  ? "bg-sage-soft border-sage/30 text-sage"
+                  : "bg-surface border-border text-ink-secondary"
+              }`}
+            >
+              {hasActiveProof && mobilePane !== "reader" && (
+                <span className="w-1.5 h-1.5 rounded-full bg-sage shrink-0" />
+              )}
+              <span>Reader</span>
+            </button>
+          )}
+
           {currentUser && (
-            <div className="flex items-center gap-2">
-              <span
-                className="w-7 h-7 rounded-full bg-sage-soft border border-sage/20 text-sage font-label text-label-md flex items-center justify-center uppercase shrink-0"
-                title={currentUser.email}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setSignOutModalOpen(true)}
+                className="lg:pointer-events-none w-7 h-7 rounded-full bg-sage-soft border border-sage/20 text-sage font-label text-label-md flex items-center justify-center uppercase shrink-0"
+                title={`${currentUser.name} (${currentUser.email}) — tap to sign out`}
+                aria-label="Account and sign out"
               >
                 {currentUser.name.charAt(0)}
-              </span>
+              </button>
               <span className="hidden xl:inline font-label text-label-md text-ink max-w-[96px] truncate">
                 {currentUser.name.split(" ")[0]}
               </span>
               <button
                 type="button"
                 onClick={() => setSignOutModalOpen(true)}
-                className="px-2.5 py-1 rounded-full text-ink-secondary hover:text-status-error hover:bg-status-error-bg font-label text-label-md transition-colors duration-state-change"
+                className="hidden sm:inline-flex px-2.5 py-1 rounded-full text-ink-secondary hover:text-status-error hover:bg-status-error-bg font-label text-label-md transition-colors duration-state-change"
               >
                 Sign Out
               </button>
@@ -894,37 +954,9 @@ export default function VerityStudyWorkspace() {
         </div>
       </header>
 
-      {/* MOBILE PANE SWITCHER (phones & tablets < lg) */}
-      {activeTab !== "writing" && (
-        <div className="lg:hidden shrink-0 px-3 pt-2.5 flex items-center justify-center">
-          <div className="inline-grid grid-cols-3 w-full max-w-md rounded-full bg-surface border border-border p-0.5 text-[12px]">
-            {(
-              [
-                { id: "sources", label: `Sources (${documents.length})` },
-                { id: "study", label: STUDY_TABS.find((t) => t.id === activeTab)?.label ?? "Study" },
-                { id: "reader", label: "Source Reader" },
-              ] as const
-            ).map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setMobilePane(p.id)}
-                className={`py-1.5 px-2 rounded-full font-label transition-colors ${
-                  mobilePane === p.id
-                    ? "bg-card text-ink border border-border shadow-editorial"
-                    : "text-ink-secondary hover:text-ink"
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* 3-COLUMN EDITORIAL WORKSPACE */}
       <main
-        className={`flex-1 flex flex-col lg:flex-row min-h-0 p-3 sm:p-gutter-lg gap-gutter-lg overflow-hidden transition-all duration-700 ease-spring ${
+        className={`flex-1 flex flex-col lg:flex-row min-h-0 p-2 sm:p-gutter-lg gap-2 sm:gap-gutter-lg overflow-hidden transition-all duration-700 ease-spring ${
           workspaceRevealed
             ? "opacity-100 translate-y-0 scale-100"
             : "opacity-0 translate-y-3 scale-[0.992]"
@@ -941,7 +973,25 @@ export default function VerityStudyWorkspace() {
             activeTab === "writing" ? "hidden lg:flex" : ""
           } flex-1 lg:flex-none w-full lg:w-[252px] shrink-0 bg-surface rounded-lg border border-border p-4 flex-col justify-between gap-gutter-lg overflow-y-auto`}
         >
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-5 sm:gap-6">
+            {/* Mobile Sources Header with 1-tap Done button */}
+            <div className="lg:hidden flex items-center justify-between gap-2 pb-2.5 border-b border-border">
+              <div className="min-w-0">
+                <p className="font-label text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+                  Class &amp; Readings
+                </p>
+                <p className="font-title text-[15px] text-ink truncate">
+                  {workspace?.name ?? "Study Workspace"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobilePane("study")}
+                className="px-3.5 py-1.5 rounded-full bg-cta text-on-cta font-label text-[12px] shrink-0"
+              >
+                Done
+              </button>
+            </div>
             {/* MY CLASSES */}
             {backendOnline && (
               <div className="flex flex-col gap-2">
@@ -1179,6 +1229,7 @@ export default function VerityStudyWorkspace() {
                           onClick={() => {
                             setActiveSpan(null);
                             setForcedDocId(doc.doc_id);
+                            setMobilePane("reader");
                           }}
                           className="flex-1 min-w-0 text-left flex items-start gap-2.5"
                         >
@@ -1269,7 +1320,7 @@ export default function VerityStudyWorkspace() {
                 mobilePane !== "study" ? "hidden lg:flex" : "flex"
               } flex-1 lg:flex-none w-full lg:w-[45%] shrink-0 bg-card rounded-lg border border-border shadow-editorial flex-col min-w-0 overflow-hidden`}
             >
-              <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-gutter-lg">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4 sm:gap-gutter-lg">
                 {errorMsg && (
                   <div className="rounded-md bg-status-error-bg border border-status-error/25 px-3.5 py-2.5 font-body text-body-sm text-status-error animate-pop-in">
                     {errorMsg}
@@ -1392,11 +1443,11 @@ export default function VerityStudyWorkspace() {
                         generating={busyTab === "quiz"}
                         hasSources={documents.length > 0}
                         onGenerate={handleGenerateQuiz}
-                        onJumpToSource={(span) => {
+                        onJumpToSource={(span, openReader = true) => {
                           setSelectedClaim(null);
                           setForcedDocId(null);
                           setActiveSpan(span);
-                          setMobilePane("reader");
+                          if (openReader) setMobilePane("reader");
                         }}
                       />
                     ) : (
@@ -1458,6 +1509,9 @@ export default function VerityStudyWorkspace() {
                       setActiveSpan(null);
                       setForcedDocId(null);
                       setSelectedClaim(cv);
+                      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                        setMobilePane("reader");
+                      }
                     }}
                     onJumpToSource={(span) => {
                       setSelectedClaim(null);
@@ -1546,8 +1600,11 @@ export default function VerityStudyWorkspace() {
                                         setActiveSpan(null);
                                         setForcedDocId(null);
                                         setSelectedClaim(cv);
+                                        if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                                          setMobilePane("reader");
+                                        }
                                       }}
-                                      className={`cursor-pointer font-body text-body-md leading-relaxed text-pretty rounded-md px-3.5 py-2.5 -mx-2 transition-colors duration-state-change animate-fade-up ${
+                                      className={`cursor-pointer font-body text-body-md leading-relaxed text-pretty rounded-md px-3 sm:px-3.5 py-2.5 -mx-1 sm:-mx-2 transition-colors duration-state-change animate-fade-up ${
                                         isSelected
                                           ? meta.sentenceHighlightClass
                                           : "hover:bg-surface/80"
@@ -1561,6 +1618,9 @@ export default function VerityStudyWorkspace() {
                                           setActiveSpan(null);
                                           setForcedDocId(null);
                                           setSelectedClaim(cv);
+                                          if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                                            setMobilePane("reader");
+                                          }
                                         }}
                                         className="inline-flex align-middle ml-1 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
                                       >
@@ -1602,10 +1662,10 @@ export default function VerityStudyWorkspace() {
 
               {/* Bottom Editorial Prompt Bar (Ask Notes) */}
               {activeTab === "ask" && documents.length > 0 && (
-                <div className="p-4 border-t border-border bg-card shrink-0">
+                <div className="p-3 sm:p-4 border-t border-border bg-card shrink-0">
                   <form
                     onSubmit={handleAskSubmit}
-                    className="flex items-center gap-2 bg-surface border border-border rounded-full pl-4 pr-1.5 py-1.5 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/15 transition-all"
+                    className="flex items-center gap-2 bg-surface border border-border rounded-full pl-3.5 sm:pl-4 pr-1.5 py-1.5 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/15 transition-all"
                   >
                     <input
                       type="text"
@@ -1613,7 +1673,7 @@ export default function VerityStudyWorkspace() {
                       onChange={(e) => setQuestionText(e.target.value)}
                       disabled={!backendOnline}
                       placeholder="Ask a question about your sources..."
-                      className="flex-1 bg-transparent border-0 p-0 font-body text-body-md text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
+                      className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-[16px] sm:text-body-md text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
                     />
                     <button
                       type="submit"
@@ -1623,7 +1683,7 @@ export default function VerityStudyWorkspace() {
                         !questionText.trim()
                       }
                       aria-label="Submit"
-                      className="w-8 h-8 rounded-full bg-cta text-on-cta hover:bg-cta-hover flex items-center justify-center shrink-0 active:scale-[0.94] disabled:opacity-40 transition-all duration-state-change"
+                      className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-cta text-on-cta hover:bg-cta-hover flex items-center justify-center shrink-0 active:scale-[0.94] disabled:opacity-40 transition-all duration-state-change"
                     >
                       <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                         <path
@@ -1656,11 +1716,55 @@ export default function VerityStudyWorkspace() {
                   setForcedDocId(docId);
                 }}
                 onSaveQuoteNote={backendOnline ? handleSaveNote : undefined}
+                mobileBackLabel={activeTabMeta.label}
+                onMobileBack={() => setMobilePane("study")}
               />
             </div>
           </>
         )}
       </main>
+
+      {/* NATIVE MOBILE BOTTOM TAB BAR (5 thumb-friendly tabs, zero horizontal scroll) */}
+      <nav
+        aria-label="Mobile study navigation"
+        className="lg:hidden shrink-0 bg-canvas/95 backdrop-blur-md border-t border-border px-2 pt-1.5 pb-safe"
+      >
+        <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto">
+          {STUDY_TABS.map((tab) => {
+            const active = activeTab === tab.id && mobilePane === "study";
+            const isTabSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setMobilePane("study");
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors active:scale-[0.96] ${
+                  isTabSelected ? "text-ink" : "text-ink-muted"
+                }`}
+              >
+                <span
+                  className={`px-3 py-1 rounded-full transition-colors ${
+                    isTabSelected ? "bg-sage-soft" : "bg-transparent"
+                  }`}
+                >
+                  <TabIcon id={tab.id} active={isTabSelected} />
+                </span>
+                <span
+                  className={`font-label text-[10.5px] leading-tight ${
+                    isTabSelected ? "text-ink font-semibold" : "text-ink-muted"
+                  }`}
+                >
+                  {tab.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* EDITORIAL SIGN-OUT CONFIRMATION MODAL */}
       {signOutModalOpen && (

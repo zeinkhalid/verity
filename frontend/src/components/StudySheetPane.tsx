@@ -135,25 +135,26 @@ export function StudySheetPane({
     <div className="flex flex-col h-full gap-4">
       {/* Sub-mode switcher: Guided Lessons | Explain Like I'm 5 | Quick Cram */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/70">
-        <div className="inline-flex rounded-full bg-surface border border-border p-0.5 text-[12px]">
+        <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto rounded-full bg-surface border border-border p-0.5 text-[12px]">
           {(
             [
-              { id: "guided", label: "Guided Lessons" },
-              { id: "eli5", label: "Explain Like I'm 5" },
-              { id: "cram", label: "Quick Cram" },
+              { id: "guided", label: "Guided Lessons", shortLabel: "Lessons" },
+              { id: "eli5", label: "Explain Like I'm 5", shortLabel: "ELI5" },
+              { id: "cram", label: "Quick Cram", shortLabel: "Cram" },
             ] as const
           ).map((mode) => (
             <button
               key={mode.id}
               type="button"
               onClick={() => onChangeSubMode(mode.id)}
-              className={`px-3 py-1 rounded-full font-label transition-colors ${
+              className={`px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-full font-label text-center transition-colors ${
                 subMode === mode.id
                   ? "bg-card text-ink border border-border shadow-editorial"
                   : "text-ink-secondary hover:text-ink"
               }`}
             >
-              {mode.label}
+              <span className="sm:hidden">{mode.shortLabel}</span>
+              <span className="hidden sm:inline">{mode.label}</span>
             </button>
           ))}
         </div>
@@ -183,7 +184,7 @@ export function StudySheetPane({
                 onChange={(e) => setGuideTopic(e.target.value)}
                 disabled={!backendOnline}
                 placeholder="Optional chapter or topic (blank = full module)..."
-                className="flex-1 bg-transparent border-0 p-0 font-body text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
+                className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-[16px] sm:text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
               />
               <button
                 type="submit"
@@ -287,7 +288,7 @@ export function StudySheetPane({
 
               {/* Lesson Stepper Pills (when focused 1-at-a-time) */}
               {!showAllLessons && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                   {lessons.map((lesson, i) => {
                     const isCurrent = i === activeLessonIdx;
                     const done = !!understoodIds[lesson.lesson_id];
@@ -322,7 +323,7 @@ export function StudySheetPane({
                   return (
                     <article
                       key={lesson.lesson_id}
-                      className="rounded-lg bg-card border border-border shadow-editorial p-5 space-y-4 animate-fade-up"
+                      className="rounded-lg bg-card border border-border shadow-editorial p-4 sm:p-5 space-y-4 animate-fade-up"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border">
                         <div className="space-y-1">
@@ -351,25 +352,26 @@ export function StudySheetPane({
 
                       {/* Inside Lesson: 3-Tab Switcher (when 1-at-a-time) */}
                       {!showAllLessons && (
-                        <div className="inline-flex rounded-full bg-surface border border-border p-0.5 text-[12px]">
+                        <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto rounded-full bg-surface border border-border p-0.5 text-[12px]">
                           {(
                             [
-                              { id: "eli5", label: "Explain Like I'm 5" },
-                              { id: "deep", label: "Deep Dive" },
-                              { id: "memory", label: "Memory & Proof" },
+                              { id: "eli5", label: "Explain Like I'm 5", shortLabel: "ELI5" },
+                              { id: "deep", label: "Deep Dive", shortLabel: "Deep Dive" },
+                              { id: "memory", label: "Memory & Proof", shortLabel: "Memory" },
                             ] as const
                           ).map((tab) => (
                             <button
                               key={tab.id}
                               type="button"
                               onClick={() => setLessonViewTab(tab.id)}
-                              className={`px-3 py-1 rounded-full font-label transition-colors ${
+                              className={`px-2 sm:px-3 py-1.5 sm:py-1 rounded-full font-label text-center transition-colors ${
                                 lessonViewTab === tab.id
                                   ? "bg-card text-ink border border-border shadow-editorial"
                                   : "text-ink-secondary hover:text-ink"
                               }`}
                             >
-                              {tab.label}
+                              <span className="sm:hidden">{tab.shortLabel}</span>
+                              <span className="hidden sm:inline">{tab.label}</span>
                             </button>
                           ))}
                         </div>
@@ -564,8 +566,8 @@ export function StudySheetPane({
               value={conceptInput}
               onChange={(e) => setConceptInput(e.target.value)}
               disabled={!backendOnline}
-              placeholder="Type any confusing concept or term from your readings..."
-              className="flex-1 bg-transparent border-0 p-0 font-body text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
+              placeholder="Type any confusing concept or term..."
+              className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-[16px] sm:text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
             />
             <button
               type="submit"
@@ -622,12 +624,12 @@ export function StudySheetPane({
               )}
             </div>
           ) : (
-            <article className="rounded-lg bg-card border border-border shadow-editorial p-5 space-y-4 animate-fade-up">
+            <article className="rounded-lg bg-card border border-border shadow-editorial p-4 sm:p-5 space-y-4 animate-fade-up">
               <div className="space-y-1.5 pb-3 border-b border-border">
                 <span className="font-label text-[11px] uppercase tracking-[0.08em] text-sage">
                   Concept Breakdown
                 </span>
-                <h3 className="font-editorial text-[26px] leading-tight text-ink">
+                <h3 className="font-editorial text-[24px] sm:text-[26px] leading-tight text-ink">
                   {conceptResult.concept}
                 </h3>
                 <p className="font-body text-body-sm text-ink-secondary">
@@ -636,25 +638,26 @@ export function StudySheetPane({
               </div>
 
               {/* Instant 3-Level Depth Switcher */}
-              <div className="inline-flex rounded-full bg-surface border border-border p-0.5 text-[12px]">
+              <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto rounded-full bg-surface border border-border p-0.5 text-[12px]">
                 {(
                   [
-                    { id: "eli5", label: "Explain Like I'm 5" },
-                    { id: "steps", label: "Step-by-Step" },
-                    { id: "exam", label: "Exam-Ready" },
+                    { id: "eli5", label: "Explain Like I'm 5", shortLabel: "ELI5" },
+                    { id: "steps", label: "Step-by-Step", shortLabel: "Steps" },
+                    { id: "exam", label: "Exam-Ready", shortLabel: "Exam" },
                   ] as const
                 ).map((lvl) => (
                   <button
                     key={lvl.id}
                     type="button"
                     onClick={() => setExplainDepth(lvl.id)}
-                    className={`px-3 py-1 rounded-full font-label transition-colors ${
+                    className={`px-2 sm:px-3 py-1.5 sm:py-1 rounded-full font-label text-center transition-colors ${
                       explainDepth === lvl.id
                         ? "bg-card text-ink border border-border shadow-editorial"
                         : "text-ink-secondary hover:text-ink"
                     }`}
                   >
-                    {lvl.label}
+                    <span className="sm:hidden">{lvl.shortLabel}</span>
+                    <span className="hidden sm:inline">{lvl.label}</span>
                   </button>
                 ))}
               </div>
@@ -783,8 +786,8 @@ export function StudySheetPane({
               value={reviewerTopic}
               onChange={(e) => onChangeReviewerTopic(e.target.value)}
               disabled={!backendOnline}
-              placeholder="Optional focus topic (blank = full verified summary)..."
-              className="flex-1 bg-transparent border-0 p-0 font-body text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
+              placeholder="Optional focus topic (blank = full summary)..."
+              className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-[16px] sm:text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
             />
             <button
               type="submit"
