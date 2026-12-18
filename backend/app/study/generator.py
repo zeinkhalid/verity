@@ -11,7 +11,7 @@ import hashlib
 import logging
 import re
 from dataclasses import dataclass
-from typing import Optional
+from typing import Literal, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -403,88 +403,171 @@ class StudyGenerator:
             )
         return questions
 
+    def _count_workspace_sentences(self, workspace_id: str) -> int:
+        total = 0
+        for summary in self.store.list_documents(workspace_id):
+            doc = self.store.get_document(summary.doc_id)
+            if doc is not None:
+                total += len(_extract_grounded_sentences(doc))
+        return total
+
+    @staticmethod
+    def _normalize_front(text: str) -> str:
+        return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+    def _build_fallback_card(
+        self, workspace_id: str, src: _GroundedSentence
+    ) -> FlashcardRecord:
+        label = src.heading or src.doc_title
+        num_match = _NUMBER_TERM_RE.search(src.text)
+        if num_match:
+            front = (
+                f"{label}: "
+                + src.text[: num_match.start()]
+                + "[ ? ]"
+                + src.text[num_match.end() :]
+            )
+            back = f"{num_match.group(0).strip()} — {src.text}"
+        else:
+            words = src.text.split()
+            lead = " ".join(words[:5]).rstrip(",.;:")
+            front = f"Key takeaway on \"{lead}...\" ({label})?"
+            back = src.text
+
+        return FlashcardRecord(
+            workspace_id=workspace_id,
+            front=front,
+            back=back,
+            source_doc_id=src.doc_id,
+            source_doc_title=src.doc_title,
+            start_char=src.start_char,
+            end_char=src.end_char,
+            source_quote=src.text,
+        )
+
     def generate_flashcards(
         self,
         *,
         workspace_id: str,
         topic: Optional[str] = None,
-        num_cards: int = 8,
+        num_cards: int = 12,
+        coverage: Literal["standard", "full"] = "standard",
         persist: bool = True,
     ) -> list[FlashcardRecord]:
-        pool = self._gather_pool(workspace_id, topic, limit=min(40, max(24, num_cards * 3)))
-        if not pool:
+        existing = self.store.list_flashcards(workspace_id, limit=300)
+        used_spans = {
+            (c.source_doc_id, c.start_char, c.end_char) for c in existing
+        }
+        seen_fronts = {self._normalize_front(c.front) for c in existing}
+
+        if coverage == "full":
+            total_sents = self._count_workspace_sentences(workspace_id)
+            if total_sents == 0:
+                return []
+            auto_target = max(12, (total_sents * 2) // 3)
+            target_cards = min(45, max(num_cards, auto_target), total_sents)
+        else:
+            target_cards = min(50, max(1, num_cards))
+
+        pool_limit = min(160, max(40, target_cards * 3))
+        raw_pool = self._gather_pool(workspace_id, topic, limit=pool_limit)
+        if not raw_pool:
             return []
+
+        # Prioritize uncovered sentences first so "+ Generate More" systematically covers
+        # new lessons across a long module instead of repeating early pages.
+        uncovered = [
+            s for s in raw_pool if (s.doc_id, s.start_char, s.end_char) not in used_spans
+        ]
+        covered = [
+            s for s in raw_pool if (s.doc_id, s.start_char, s.end_char) in used_spans
+        ]
+        pool = uncovered + covered
 
         cards: list[FlashcardRecord] = []
 
         # Primary Path: Gemini Interactions API / Ollama structured flashcards
+        # Chunk large decks into <=15-card batches over disjoint windows of the module
+        # so long modules get thorough end-to-end coverage without JSON truncation.
         if self.llm_client is not None:
-            numbered = "\n".join(
-                f"[S{i} | {s.doc_title}{f' — {s.heading}' if s.heading else ''}] {s.text}"
-                for i, s in enumerate(pool)
-            )
+            batch_max = 15
+            num_batches = (target_cards + batch_max - 1) // batch_max
+            slice_size = max(1, (len(pool) + num_batches - 1) // num_batches)
             focus = f"TOPIC FOCUS: {topic}\n\n" if topic else ""
-            try:
-                payload = self.llm_client.complete_json(
-                    system_prompt=_FLASHCARD_SYSTEM_PROMPT,
-                    user_prompt=(
-                        f"{focus}Generate {num_cards} concise study flashcards "
-                        f"from these source sentences:\n\n{numbered}"
-                    ),
-                    response_model=_LLMFlashcardsPayload,
-                    model=self.model,
-                    temperature=0.25,
+
+            for b_idx in range(num_batches):
+                remaining = target_cards - len(cards)
+                if remaining <= 0:
+                    break
+                batch_count = min(batch_max, remaining)
+                batch_pool = pool[b_idx * slice_size : (b_idx + 1) * slice_size]
+                if not batch_pool:
+                    batch_pool = pool
+                numbered = "\n".join(
+                    f"[S{i} | {s.doc_title}{f' — {s.heading}' if s.heading else ''}] {s.text}"
+                    for i, s in enumerate(batch_pool)
                 )
-                for item in payload.cards[:num_cards]:
-                    if 0 <= item.source_idx < len(pool):
-                        src = pool[item.source_idx]
-                        cards.append(
-                            FlashcardRecord(
-                                workspace_id=workspace_id,
-                                front=item.front.strip(),
-                                back=item.back.strip(),
-                                source_doc_id=src.doc_id,
-                                source_doc_title=src.doc_title,
-                                start_char=src.start_char,
-                                end_char=src.end_char,
-                                source_quote=src.text,
+                avoid_sample = [c.front for c in existing[:15]] + [c.front for c in cards[-15:]]
+                avoid_block = ""
+                if avoid_sample:
+                    avoid_lines = "\n".join(f"- {f}" for f in avoid_sample[:25])
+                    avoid_block = (
+                        "ALREADY COVERED (do NOT duplicate these prompts or ask the same question again):\n"
+                        f"{avoid_lines}\n\n"
+                    )
+                try:
+                    payload = self.llm_client.complete_json(
+                        system_prompt=_FLASHCARD_SYSTEM_PROMPT,
+                        user_prompt=(
+                            f"{focus}{avoid_block}"
+                            f"Generate {batch_count} distinct, high-yield study flashcards "
+                            f"covering different concepts from these source sentences:\n\n{numbered}"
+                        ),
+                        response_model=_LLMFlashcardsPayload,
+                        model=self.model,
+                        temperature=0.25,
+                    )
+                    for item in payload.cards:
+                        if len(cards) >= target_cards:
+                            break
+                        if 0 <= item.source_idx < len(batch_pool):
+                            norm = self._normalize_front(item.front)
+                            if not norm or norm in seen_fronts:
+                                continue
+                            seen_fronts.add(norm)
+                            src = batch_pool[item.source_idx]
+                            cards.append(
+                                FlashcardRecord(
+                                    workspace_id=workspace_id,
+                                    front=item.front.strip(),
+                                    back=item.back.strip(),
+                                    source_doc_id=src.doc_id,
+                                    source_doc_title=src.doc_title,
+                                    start_char=src.start_char,
+                                    end_char=src.end_char,
+                                    source_quote=src.text,
+                                )
                             )
-                        )
-            except LLMError as exc:
-                logger.warning("LLM flashcard generation failed; using offline fallback: %s", exc)
-                cards = []
+                except LLMError as exc:
+                    logger.warning(
+                        "LLM flashcard batch %d/%d failed; continuing with fallback: %s",
+                        b_idx + 1,
+                        num_batches,
+                        exc,
+                    )
+                    break
 
-        # Deterministic Offline Fallback
+        # Deterministic Offline Fallback (or top-up if LLM returned 0 cards)
         if not cards:
-            for src in pool[:num_cards]:
-                label = src.heading or src.doc_title
-                num_match = _NUMBER_TERM_RE.search(src.text)
-                if num_match:
-                    front = (
-                        f"{label}: "
-                        + src.text[: num_match.start()]
-                        + "[ ? ]"
-                        + src.text[num_match.end() :]
-                    )
-                    back = f"{num_match.group(0).strip()} — {src.text}"
-                else:
-                    words = src.text.split()
-                    lead = " ".join(words[:4]).rstrip(",.;:")
-                    front = f"Key takeaway on \"{lead}...\" ({label})?"
-                    back = src.text
-
-                cards.append(
-                    FlashcardRecord(
-                        workspace_id=workspace_id,
-                        front=front,
-                        back=back,
-                        source_doc_id=src.doc_id,
-                        source_doc_title=src.doc_title,
-                        start_char=src.start_char,
-                        end_char=src.end_char,
-                        source_quote=src.text,
-                    )
-                )
+            for src in pool:
+                if len(cards) >= target_cards:
+                    break
+                candidate = self._build_fallback_card(workspace_id, src)
+                norm = self._normalize_front(candidate.front)
+                if norm in seen_fronts:
+                    continue
+                seen_fronts.add(norm)
+                cards.append(candidate)
 
         if persist and cards:
             self.store.save_flashcards(cards)

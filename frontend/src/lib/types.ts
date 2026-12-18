@@ -42,6 +42,7 @@ export interface QuizSet {
 }
 
 export type SpacedRating = "again" | "hard" | "good" | "easy";
+export type FlashcardCoverage = "standard" | "full";
 
 export interface FlashcardRecord {
   card_id: string;
@@ -59,6 +60,49 @@ export interface FlashcardRecord {
   end_char: number;
   source_quote: string;
   created_at: string;
+}
+
+export interface ConceptCitation {
+  doc_id: string;
+  doc_title: string;
+  start_char: number;
+  end_char: number;
+  source_quote: string;
+}
+
+export interface StudyGuideLesson {
+  lesson_id: string;
+  lesson_number: number;
+  title: string;
+  core_idea: string;
+  eli5_explanation: string;
+  deep_explanation: string;
+  step_by_step: string[];
+  real_world_example: string;
+  memory_hook: string;
+  watch_out?: string | null;
+  citations: ConceptCitation[];
+}
+
+export interface StudyGuideResponse {
+  workspace_id: string;
+  topic?: string | null;
+  overview: string;
+  lessons: StudyGuideLesson[];
+  used_llm: boolean;
+}
+
+export interface ConceptExplainResponse {
+  concept: string;
+  one_liner: string;
+  eli5_analogy: string;
+  step_by_step: string[];
+  deep_dive: string;
+  exam_precision: string;
+  memory_hook: string;
+  common_misconception: string;
+  citations: ConceptCitation[];
+  used_llm: boolean;
 }
 
 export interface FeynmanPoint {

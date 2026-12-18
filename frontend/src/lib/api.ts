@@ -1,15 +1,18 @@
 import type {
   AuditRunArtifact,
   AuthTokenResponse,
+  ConceptExplainResponse,
   DemoPackMeta,
   DocumentRecord,
   EvalReport,
   FeynmanGradeResponse,
+  FlashcardCoverage,
   FlashcardRecord,
   NoteRecord,
   QuizSet,
   ReplayBundle,
   SpacedRating,
+  StudyGuideResponse,
   UserPublic,
   WorkspaceRecord,
   WritingAnalysisResponse,
@@ -480,7 +483,8 @@ export async function listLiveQuizzes(workspaceId: string): Promise<QuizSet[]> {
 export async function generateLiveFlashcards(
   workspaceId: string,
   topic?: string,
-  numCards = 8
+  numCards = 12,
+  coverage: FlashcardCoverage = "standard"
 ): Promise<FlashcardRecord[]> {
   const res = await authFetch(`/api/workspaces/${workspaceId}/flashcards/generate`, {
     method: "POST",
@@ -488,6 +492,7 @@ export async function generateLiveFlashcards(
     body: JSON.stringify({
       topic: topic?.trim() || null,
       num_cards: numCards,
+      coverage,
     }),
   });
   if (!res.ok) {
@@ -497,8 +502,42 @@ export async function generateLiveFlashcards(
 }
 
 export async function listLiveFlashcards(workspaceId: string): Promise<FlashcardRecord[]> {
-  const res = await authFetch(`/api/workspaces/${workspaceId}/flashcards`);
+  const res = await authFetch(`/api/workspaces/${workspaceId}/flashcards?limit=300`);
   if (!res.ok) return [];
+  return res.json();
+}
+
+export async function generateLiveStudyGuide(
+  workspaceId: string,
+  topic?: string,
+  maxLessons = 6
+): Promise<StudyGuideResponse> {
+  const res = await authFetch(`/api/workspaces/${workspaceId}/study-guide`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      topic: topic?.trim() || null,
+      max_lessons: maxLessons,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(await extractErrorDetail(res, "Failed to build guided study lessons."));
+  }
+  return res.json();
+}
+
+export async function explainLiveConcept(
+  workspaceId: string,
+  concept: string
+): Promise<ConceptExplainResponse> {
+  const res = await authFetch(`/api/workspaces/${workspaceId}/explain`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ concept: concept.trim() }),
+  });
+  if (!res.ok) {
+    throw new Error(await extractErrorDetail(res, "Failed to explain concept."));
+  }
   return res.json();
 }
 

@@ -45,6 +45,8 @@ from app.models import (
     AuditRunArtifact,
     AuthProvidersResponse,
     AuthTokenResponse,
+    ConceptExplainRequest,
+    ConceptExplainResponse,
     CreateNoteRequest,
     CreateWorkspaceRequest,
     DocumentRecord,
@@ -67,6 +69,8 @@ from app.models import (
     QuizSet,
     RegisterRequest,
     SpanChunk,
+    StudyGuideRequest,
+    StudyGuideResponse,
     StudyReviewerRequest,
     UpdateFlashcardRequest,
     UserPublic,
@@ -80,6 +84,7 @@ from app.retrieval.hybrid import HybridRetriever
 from app.storage.postgres_store import PostgresStore
 from app.storage.sqlite_store import SQLiteStore
 from app.storage.vector_store import Embedder, build_embedder
+from app.study.concepts import explain_concept, generate_study_guide
 from app.study.feynman import grade_feynman_explanation
 from app.study.generator import StudyGenerator
 from app.study.writing import analyze_writing, polish_writing
@@ -602,16 +607,18 @@ def create_app(
         "/api/workspaces/{workspace_id}/flashcards/generate",
         response_model=list[FlashcardRecord],
     )
-    def generate_flashcards(
+    async def generate_flashcards(
         workspace_id: str,
         payload: GenerateFlashcardsRequest,
         current_user: UserRecord = Depends(get_current_user),
     ) -> list[FlashcardRecord]:
         require_owned_workspace(workspace_id, current_user)
-        return study_generator.generate_flashcards(
+        return await run_in_threadpool(
+            study_generator.generate_flashcards,
             workspace_id=workspace_id,
             topic=payload.topic,
             num_cards=payload.num_cards,
+            coverage=payload.coverage,
         )
 
     @app.get(
@@ -620,11 +627,52 @@ def create_app(
     )
     def list_flashcards(
         workspace_id: str,
-        limit: int = 100,
+        limit: int = 300,
         current_user: UserRecord = Depends(get_current_user),
     ) -> list[FlashcardRecord]:
         require_owned_workspace(workspace_id, current_user)
         return db.list_flashcards(workspace_id, limit=limit)
+
+    @app.post(
+        "/api/workspaces/{workspace_id}/study-guide",
+        response_model=StudyGuideResponse,
+    )
+    async def generate_study_guide_route(
+        workspace_id: str,
+        payload: StudyGuideRequest,
+        current_user: UserRecord = Depends(get_current_user),
+    ) -> StudyGuideResponse:
+        require_owned_workspace(workspace_id, current_user)
+        return await run_in_threadpool(
+            generate_study_guide,
+            store=db,
+            retriever=retriever,
+            workspace_id=workspace_id,
+            topic=payload.topic,
+            max_lessons=payload.max_lessons,
+            llm_client=llm,
+            model=cfg.llm_model,
+        )
+
+    @app.post(
+        "/api/workspaces/{workspace_id}/explain",
+        response_model=ConceptExplainResponse,
+    )
+    async def explain_concept_route(
+        workspace_id: str,
+        payload: ConceptExplainRequest,
+        current_user: UserRecord = Depends(get_current_user),
+    ) -> ConceptExplainResponse:
+        require_owned_workspace(workspace_id, current_user)
+        return await run_in_threadpool(
+            explain_concept,
+            store=db,
+            retriever=retriever,
+            workspace_id=workspace_id,
+            concept=payload.concept,
+            llm_client=llm,
+            model=cfg.llm_model,
+        )
 
     @app.patch(
         "/api/workspaces/{workspace_id}/flashcards/{card_id}",

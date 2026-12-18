@@ -2,19 +2,32 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { exportFlashcardsAnkiCsv } from "@/lib/export";
-import type { FlashcardRecord, SourceFocusSpan, SpacedRating } from "@/lib/types";
+import type {
+  FlashcardCoverage,
+  FlashcardRecord,
+  SourceFocusSpan,
+  SpacedRating,
+} from "@/lib/types";
 
 interface Props {
   workspaceName: string;
   cards: FlashcardRecord[];
   generating: boolean;
   hasSources: boolean;
-  onGenerate: (topic: string) => void;
+  onGenerate: (topic: string, numCards: number, coverage: FlashcardCoverage) => void;
   onToggleMastered: (cardId: string, mastered: boolean) => void;
   onRateCard: (cardId: string, rating: SpacedRating) => void;
   onDeleteCard: (cardId: string) => void;
   onJumpToSource: (span: SourceFocusSpan) => void;
+  onExplainConcept?: (concept: string) => void;
 }
+
+const DECK_PRESETS: { id: string; label: string; numCards: number; coverage: FlashcardCoverage }[] = [
+  { id: "10", label: "10", numCards: 10, coverage: "standard" },
+  { id: "20", label: "20", numCards: 20, coverage: "standard" },
+  { id: "30", label: "30", numCards: 30, coverage: "standard" },
+  { id: "full", label: "Full Module", numCards: 24, coverage: "full" },
+];
 
 function isCardDue(card: FlashcardRecord): boolean {
   if (!card.next_review_at) return true;
@@ -80,26 +93,54 @@ export function FlashcardsPane({
   onRateCard,
   onDeleteCard,
   onJumpToSource,
+  onExplainConcept,
 }: Props) {
   const [topic, setTopic] = useState<string>("");
+  const [presetId, setPresetId] = useState<string>("20");
   const [filterMode, setFilterMode] = useState<"all" | "due" | "learning">("all");
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [shuffleOrder, setShuffleOrder] = useState<string[] | null>(null);
   const [idx, setIdx] = useState<number>(0);
   const [flipped, setFlipped] = useState<boolean>(false);
 
+  const selectedPreset =
+    DECK_PRESETS.find((p) => p.id === presetId) ?? DECK_PRESETS[1];
+
+  const sourceTitles = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const c of cards) {
+      if (!seen.has(c.source_doc_title)) {
+        seen.add(c.source_doc_title);
+        out.push(c.source_doc_title);
+      }
+    }
+    return out;
+  }, [cards]);
+
+  useEffect(() => {
+    if (sourceFilter !== "all" && !sourceTitles.includes(sourceFilter)) {
+      setSourceFilter("all");
+    }
+  }, [sourceFilter, sourceTitles]);
+
   const dueCount = useMemo(() => cards.filter(isCardDue).length, [cards]);
 
   const visibleCards = useMemo(() => {
+    const bySource =
+      sourceFilter === "all"
+        ? cards
+        : cards.filter((c) => c.source_doc_title === sourceFilter);
     const base =
       filterMode === "due"
-        ? cards.filter(isCardDue)
+        ? bySource.filter(isCardDue)
         : filterMode === "learning"
-        ? cards.filter((c) => !c.mastered)
-        : cards;
+        ? bySource.filter((c) => !c.mastered)
+        : bySource;
     if (!shuffleOrder) return base;
     const rank = new Map(shuffleOrder.map((id, pos) => [id, pos]));
     return [...base].sort((a, b) => (rank.get(a.card_id) ?? 9999) - (rank.get(b.card_id) ?? 9999));
-  }, [cards, filterMode, shuffleOrder]);
+  }, [cards, filterMode, sourceFilter, shuffleOrder]);
 
   function handleShuffle() {
     const ids = cards.map((c) => c.card_id);
@@ -189,48 +230,81 @@ export function FlashcardsPane({
 
   return (
     <div className="flex flex-col h-full gap-4">
-      {/* Top Generator Bar */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onGenerate(topic);
-        }}
-        className="flex items-center gap-2 bg-surface border border-border rounded-full pl-4 pr-1.5 py-1.5 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/15 transition-all"
-      >
-        <input
-          type="text"
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
-          placeholder="Optional topic (or leave blank for full deck)..."
-          className="flex-1 bg-transparent border-0 p-0 font-body text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="px-3.5 py-1.5 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md shrink-0 active:scale-[0.98] transition-all"
+      {/* Top Generator Bar + Deck Size Selector */}
+      <div className="space-y-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onGenerate(topic, selectedPreset.numCards, selectedPreset.coverage);
+          }}
+          className="flex items-center gap-2 bg-surface border border-border rounded-full pl-4 pr-1.5 py-1.5 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/15 transition-all"
         >
-          {cards.length > 0 ? "+ Generate More" : "Generate Deck"}
-        </button>
-      </form>
+          <input
+            type="text"
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            placeholder="Optional chapter/topic (blank covers entire module)..."
+            className="flex-1 bg-transparent border-0 p-0 font-body text-body-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="px-3.5 py-1.5 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md shrink-0 active:scale-[0.98] transition-all"
+          >
+            {cards.length > 0 ? "+ Add New Cards" : "Generate Deck"}
+          </button>
+        </form>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-1.5">
+            <span className="font-label text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+              Deck size:
+            </span>
+            <div className="inline-flex rounded-full bg-surface border border-border p-0.5 text-[11px]">
+              {DECK_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setPresetId(preset.id)}
+                  className={`px-2.5 py-0.5 rounded-full font-label transition-colors ${
+                    presetId === preset.id
+                      ? "bg-card text-ink border border-border shadow-editorial"
+                      : "text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {cards.length > 0 && (
+            <span className="font-body text-[11.5px] text-ink-muted">
+              Auto-skips duplicates &amp; targets uncovered sections
+            </span>
+          )}
+        </div>
+      </div>
 
       {cards.length === 0 ? (
         <div className="my-auto flex flex-col items-center text-center px-6 py-10 space-y-4 animate-fade-up">
           <span className="px-3 py-1 rounded-full bg-sage-soft text-sage font-label text-[11px] uppercase tracking-[0.06em]">
-            SM-2 Spaced Repetition
+            SM-2 Spaced Repetition · Full Module Coverage
           </span>
           <div className="space-y-1.5 max-w-sm">
             <h3 className="font-editorial text-[30px] leading-tight text-ink">
               Memorize with <em className="italic">clarity</em>.
             </h3>
             <p className="font-body text-body-sm text-ink-secondary">
-              Flip through active-recall cards, rate how well you knew them (Again / Hard / Good / Easy), and jump straight to the exact proving line in your readings.
+              Choose 10, 20, 30, or Full Module coverage so long readings never get cut off. Rate each card with SM-2 and jump straight to the proving line.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => onGenerate(topic)}
+            onClick={() =>
+              onGenerate(topic, selectedPreset.numCards, selectedPreset.coverage)
+            }
             className="px-5 py-2 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md active:scale-[0.98] transition-all"
           >
-            Build Flashcard Deck
+            Build {selectedPreset.id === "full" ? "Full Module" : `${selectedPreset.label}-Card`} Deck
           </button>
         </div>
       ) : (
@@ -301,6 +375,42 @@ export function FlashcardsPane({
                 }}
               />
             </div>
+
+            {sourceTitles.length > 1 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSourceFilter("all");
+                    setIdx(0);
+                  }}
+                  className={`px-2.5 py-0.5 rounded-full font-label text-[11px] shrink-0 border transition-colors ${
+                    sourceFilter === "all"
+                      ? "bg-sage-soft border-sage/30 text-sage"
+                      : "bg-surface border-border text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  All Sources
+                </button>
+                {sourceTitles.map((title) => (
+                  <button
+                    key={title}
+                    type="button"
+                    onClick={() => {
+                      setSourceFilter(title);
+                      setIdx(0);
+                    }}
+                    className={`px-2.5 py-0.5 rounded-full font-label text-[11px] shrink-0 max-w-[170px] truncate border transition-colors ${
+                      sourceFilter === title
+                        ? "bg-sage-soft border-sage/30 text-sage"
+                        : "bg-surface border-border text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    {title}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {activeCard ? (
@@ -349,7 +459,7 @@ export function FlashcardsPane({
                     <p className="font-body text-body-md text-ink text-center leading-relaxed text-pretty my-auto px-3">
                       {activeCard.back}
                     </p>
-                    <div className="flex items-center justify-center">
+                    <div className="flex flex-wrap items-center justify-center gap-3">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -367,6 +477,18 @@ export function FlashcardsPane({
                       >
                         Jump to exact line in {activeCard.source_doc_title} →
                       </button>
+                      {onExplainConcept && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onExplainConcept(activeCard.front);
+                          }}
+                          className="px-2.5 py-0.5 rounded-full bg-card border border-border text-ink hover:border-sage font-label text-[11.5px] transition-colors"
+                        >
+                          Explain like I&apos;m 5 →
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

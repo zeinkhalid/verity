@@ -300,12 +300,68 @@ class FlashcardRecord(BaseModel):
 
 class GenerateFlashcardsRequest(BaseModel):
     topic: Optional[str] = None
-    num_cards: int = Field(default=8, ge=1, le=20)
+    num_cards: int = Field(default=12, ge=1, le=50)
+    coverage: Literal["standard", "full"] = "standard"
 
 
 class UpdateFlashcardRequest(BaseModel):
     mastered: Optional[bool] = None
     rating: Optional[Literal["again", "hard", "good", "easy"]] = None
+
+
+# === Deep "Little-by-Little" Study Guide & ELI5 Concept Explainer ===
+
+
+class ConceptCitation(BaseModel):
+    doc_id: str
+    doc_title: str
+    start_char: int = Field(ge=0)
+    end_char: int = Field(gt=0)
+    source_quote: str = Field(min_length=1)
+
+
+class StudyGuideLesson(BaseModel):
+    lesson_id: str = Field(default_factory=lambda: new_id("lsn"))
+    lesson_number: int = Field(ge=1)
+    title: str = Field(min_length=3)
+    core_idea: str = Field(min_length=5)
+    eli5_explanation: str = Field(min_length=10)
+    deep_explanation: str = Field(min_length=10)
+    step_by_step: list[str] = Field(default_factory=list)
+    real_world_example: str = Field(min_length=5)
+    memory_hook: str = Field(min_length=5)
+    watch_out: Optional[str] = None
+    citations: list[ConceptCitation] = Field(default_factory=list)
+
+
+class StudyGuideRequest(BaseModel):
+    topic: Optional[str] = None
+    max_lessons: int = Field(default=6, ge=2, le=12)
+
+
+class StudyGuideResponse(BaseModel):
+    workspace_id: str
+    topic: Optional[str] = None
+    overview: str
+    lessons: list[StudyGuideLesson] = Field(default_factory=list)
+    used_llm: bool = False
+
+
+class ConceptExplainRequest(BaseModel):
+    concept: str = Field(min_length=2, max_length=300)
+
+
+class ConceptExplainResponse(BaseModel):
+    concept: str
+    one_liner: str
+    eli5_analogy: str
+    step_by_step: list[str] = Field(default_factory=list)
+    deep_dive: str
+    exam_precision: str
+    memory_hook: str
+    common_misconception: str
+    citations: list[ConceptCitation] = Field(default_factory=list)
+    used_llm: bool = False
 
 
 # === Feynman "Explain-It-Back" Active Recall Grader ===

@@ -11,9 +11,11 @@ import {
   deleteLiveFlashcard,
   deleteLiveNote,
   deleteLiveWorkspace,
+  explainLiveConcept,
   fetchCurrentUser,
   generateLiveFlashcards,
   generateLiveQuiz,
+  generateLiveStudyGuide,
   gradeLiveFeynman,
   ingestLiveTextDocument,
   ingestLiveUrlDocument,
@@ -35,14 +37,17 @@ import {
 import type {
   AuditRunArtifact,
   ClaimVerdict,
+  ConceptExplainResponse,
   DocumentRecord,
   FeynmanGradeResponse,
+  FlashcardCoverage,
   FlashcardRecord,
   NoteRecord,
   QuizSet,
   SourceFocusSpan,
   SourceType,
   SpacedRating,
+  StudyGuideResponse,
   UserPublic,
   WorkspaceRecord,
 } from "@/lib/types";
@@ -52,11 +57,11 @@ import { FlashcardsPane } from "@/components/FlashcardsPane";
 import { LandingPage } from "@/components/LandingPage";
 import { PracticeQuizPane } from "@/components/PracticeQuizPane";
 import { SourceReaderPane } from "@/components/SourceReaderPane";
+import { StudySheetPane, type StudySheetSubMode } from "@/components/StudySheetPane";
 import { VERDICT_META, VerdictBadge } from "@/components/VerdictBadge";
 import { VeritySplash } from "@/components/VeritySplash";
 import { VerityWordmark } from "@/components/VerityWordmark";
 import { WritingStudioView } from "@/components/WritingStudioPane";
-import { exportStudySheetMarkdown, printStudySheetPdf } from "@/lib/export";
 
 type StudyTab = "ask" | "quiz" | "flashcards" | "reviewer" | "writing";
 
@@ -80,9 +85,9 @@ const EXAM_QUICK_PROMPTS: { label: string; prompt: string }[] = [
       "Where do my sources disagree or give different conditions/exceptions, and what explains the difference?",
   },
   {
-    label: "Explain simply",
+    label: "Explain like I'm 5",
     prompt:
-      "Explain the hardest concepts and cause-and-effect mechanisms in these readings in clear, simple steps.",
+      "Explain the hardest concepts and cause-and-effect mechanisms in these readings as if I were five years old, using simple everyday analogies while staying accurate to the sources.",
   },
   {
     label: "Key thresholds & rules",
@@ -173,6 +178,7 @@ export default function VerityStudyWorkspace() {
 
   const [activeTab, setActiveTab] = useState<StudyTab>("ask");
   const [quizSubMode, setQuizSubMode] = useState<"mcq" | "feynman">("mcq");
+  const [studySheetSubMode, setStudySheetSubMode] = useState<StudySheetSubMode>("guided");
   const [mobilePane, setMobilePane] = useState<"sources" | "study" | "reader">("study");
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [workspace, setWorkspace] = useState<WorkspaceRecord | null>(null);
@@ -184,6 +190,11 @@ export default function VerityStudyWorkspace() {
   const [reviewerTopic, setReviewerTopic] = useState<string>("");
   const [qaRuns, setQaRuns] = useState<AuditRunArtifact[]>([]);
   const [reviewerRun, setReviewerRun] = useState<AuditRunArtifact | null>(null);
+  const [studyGuide, setStudyGuide] = useState<StudyGuideResponse | null>(null);
+  const [guideLoading, setGuideLoading] = useState<boolean>(false);
+  const [conceptResult, setConceptResult] = useState<ConceptExplainResponse | null>(null);
+  const [conceptLoading, setConceptLoading] = useState<boolean>(false);
+  const [conceptQuerySeed, setConceptQuerySeed] = useState<string>("");
   const [activeQuiz, setActiveQuiz] = useState<QuizSet | null>(null);
   const [feynmanResult, setFeynmanResult] = useState<FeynmanGradeResponse | null>(null);
   const [flashcards, setFlashcards] = useState<FlashcardRecord[]>([]);
@@ -238,6 +249,9 @@ export default function VerityStudyWorkspace() {
     setQuestionText("");
     setReviewerTopic("");
     setFeynmanResult(null);
+    setStudyGuide(null);
+    setConceptResult(null);
+    setConceptQuerySeed("");
 
     try {
       const [docs, wsNotes, runs, quizzes, cards] = await Promise.all([
@@ -373,6 +387,9 @@ export default function VerityStudyWorkspace() {
     setNotes([]);
     setQaRuns([]);
     setReviewerRun(null);
+    setStudyGuide(null);
+    setConceptResult(null);
+    setConceptQuerySeed("");
     setActiveQuiz(null);
     setFeynmanResult(null);
     setFlashcards([]);
@@ -598,12 +615,68 @@ export default function VerityStudyWorkspace() {
     }
   }
 
-  async function handleGenerateFlashcards(topic: string) {
+  async function handleGenerateStudyGuide(topic: string, maxLessons: number) {
+    if (!backendOnline || !workspace) return;
+    setGuideLoading(true);
+    setErrorMsg(null);
+    try {
+      const guide = await generateLiveStudyGuide(
+        workspace.workspace_id,
+        topic,
+        maxLessons
+      );
+      setStudyGuide(guide);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not build guided lessons."
+      );
+    } finally {
+      setGuideLoading(false);
+    }
+  }
+
+  async function handleExplainConcept(concept: string) {
+    const clean = concept.trim();
+    if (!backendOnline || !workspace || clean.length < 2) return;
+    setConceptLoading(true);
+    setErrorMsg(null);
+    try {
+      const explained = await explainLiveConcept(workspace.workspace_id, clean);
+      setConceptResult(explained);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not explain concept."
+      );
+    } finally {
+      setConceptLoading(false);
+    }
+  }
+
+  function jumpToExplainConcept(concept: string) {
+    const clean = concept.trim().slice(0, 220);
+    if (!clean) return;
+    setActiveTab("reviewer");
+    setStudySheetSubMode("eli5");
+    setMobilePane("study");
+    setConceptQuerySeed(clean);
+    void handleExplainConcept(clean);
+  }
+
+  async function handleGenerateFlashcards(
+    topic: string,
+    numCards = 20,
+    coverage: FlashcardCoverage = "standard"
+  ) {
     if (!backendOnline || !workspace) return;
     setBusyTab("flashcards");
     setErrorMsg(null);
     try {
-      const created = await generateLiveFlashcards(workspace.workspace_id, topic, 8);
+      const created = await generateLiveFlashcards(
+        workspace.workspace_id,
+        topic,
+        numCards,
+        coverage
+      );
       setFlashcards((prev) => [...created, ...prev]);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not generate flashcards.");
@@ -734,12 +807,7 @@ export default function VerityStudyWorkspace() {
     );
   }
 
-  const activeRuns =
-    activeTab === "ask"
-      ? qaRuns
-      : activeTab === "reviewer" && reviewerRun
-      ? [reviewerRun]
-      : [];
+  const activeRuns = activeTab === "ask" ? qaRuns : [];
 
   const workspaceRevealed = authCurtain.phase !== "entering";
 
@@ -1357,6 +1425,40 @@ export default function VerityStudyWorkspace() {
                     onToggleMastered={handleToggleFlashcard}
                     onRateCard={handleRateFlashcard}
                     onDeleteCard={handleDeleteFlashcard}
+                    onExplainConcept={jumpToExplainConcept}
+                    onJumpToSource={(span) => {
+                      setSelectedClaim(null);
+                      setForcedDocId(null);
+                      setActiveSpan(span);
+                      setMobilePane("reader");
+                    }}
+                  />
+                ) : activeTab === "reviewer" ? (
+                  <StudySheetPane
+                    workspaceName={workspace?.name ?? "Study Sheet"}
+                    documents={documents}
+                    backendOnline={backendOnline}
+                    subMode={studySheetSubMode}
+                    onChangeSubMode={setStudySheetSubMode}
+                    studyGuide={studyGuide}
+                    guideLoading={guideLoading}
+                    onGenerateGuide={handleGenerateStudyGuide}
+                    conceptResult={conceptResult}
+                    conceptLoading={conceptLoading}
+                    initialConceptQuery={conceptQuerySeed}
+                    onExplainConcept={handleExplainConcept}
+                    reviewerRun={reviewerRun}
+                    reviewerLoading={busyTab === "reviewer"}
+                    reviewerTopic={reviewerTopic}
+                    onChangeReviewerTopic={setReviewerTopic}
+                    onGenerateReviewer={() => void handleGenerateReviewer()}
+                    selectedClaim={selectedClaim}
+                    activeSpan={activeSpan}
+                    onSelectClaim={(cv) => {
+                      setActiveSpan(null);
+                      setForcedDocId(null);
+                      setSelectedClaim(cv);
+                    }}
                     onJumpToSource={(span) => {
                       setSelectedClaim(null);
                       setForcedDocId(null);
@@ -1365,33 +1467,23 @@ export default function VerityStudyWorkspace() {
                     }}
                   />
                 ) : (
-                  /* ASK NOTES (Multi-Turn Thread) or STUDY SHEET */
+                  /* ASK NOTES (Multi-Turn Thread) */
                   <>
-                    {activeRuns.length === 0 && busyTab !== activeTab ? (
+                    {activeRuns.length === 0 && busyTab !== "ask" ? (
                       <div className="my-auto flex flex-col items-center text-center px-6 py-10 space-y-5 animate-fade-up">
                         <span className="px-3 py-1 rounded-full bg-sage-soft text-sage font-label text-[11px] uppercase tracking-[0.06em]">
-                          {activeTab === "ask" ? "Ask Notes" : "Study Sheet"}
+                          Ask Notes
                         </span>
                         <div className="space-y-1.5 max-w-sm">
                           <h2 className="font-editorial text-[30px] leading-tight text-ink">
-                            {activeTab === "ask" ? (
-                              <>
-                                Ask <em className="italic">anything</em> in your readings.
-                              </>
-                            ) : (
-                              <>
-                                Your exam <em className="italic">study sheet</em>.
-                              </>
-                            )}
+                            Ask <em className="italic">anything</em> in your readings.
                           </h2>
                           <p className="font-body text-body-sm text-ink-secondary">
-                            {activeTab === "ask"
-                              ? "Every sentence links back to the exact line in your uploaded PDFs and flags when two readings disagree."
-                              : "Generate a calm, structured summary of high-yield exam concepts across all uploaded readings in one click."}
+                            Every sentence links back to the exact line in your uploaded PDFs and flags when two readings disagree.
                           </p>
                         </div>
 
-                        {activeTab === "ask" && backendOnline && (
+                        {backendOnline && (
                           <div className="flex flex-wrap items-center justify-center gap-2 max-w-md pt-1">
                             {EXAM_QUICK_PROMPTS.map((chip) => (
                               <button
@@ -1405,65 +1497,34 @@ export default function VerityStudyWorkspace() {
                             ))}
                           </div>
                         )}
-
-                        {activeTab === "reviewer" && backendOnline && (
-                          <button
-                            type="button"
-                            onClick={() => handleGenerateReviewer()}
-                            className="px-5 py-2 rounded-full bg-cta text-on-cta hover:bg-cta-hover font-label text-label-md active:scale-[0.98] transition-all"
-                          >
-                            Generate Study Sheet
-                          </button>
-                        )}
                       </div>
                     ) : (
                       <div className="flex flex-col gap-6">
                         {activeRuns.map((run) => (
                           <div key={run.run_id} className="flex flex-col gap-4">
                             {/* Editorial Question Callout */}
-                            {activeTab === "ask" && (
-                              <div className="flex justify-end animate-fade-up">
-                                <div className="max-w-[86%] bg-surface border border-border rounded-lg px-4 py-2.5">
-                                  <p className="font-body text-body-md text-ink text-pretty">
-                                    {run.input_text}
-                                  </p>
-                                </div>
+                            <div className="flex justify-end animate-fade-up">
+                              <div className="max-w-[86%] bg-surface border border-border rounded-lg px-4 py-2.5">
+                                <p className="font-body text-body-md text-ink text-pretty">
+                                  {run.input_text}
+                                </p>
                               </div>
-                            )}
+                            </div>
 
                             <article className="flex flex-col gap-3.5">
                               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
                                 <span className="font-title text-title-sm text-ink">
-                                  {activeTab === "ask" ? "Grounded Answer" : "Exam Study Sheet"}
+                                  Grounded Answer
                                 </span>
                                 <div className="flex items-center gap-2">
-                                  {activeTab === "reviewer" && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          exportStudySheetMarkdown(
-                                            workspace?.name ?? "Study Sheet",
-                                            run
-                                          )
-                                        }
-                                        className="px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[11.5px] text-ink-secondary hover:text-ink hover:border-border-strong transition-colors"
-                                      >
-                                        Export .md
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          printStudySheetPdf(
-                                            workspace?.name ?? "Study Sheet",
-                                            run
-                                          )
-                                        }
-                                        className="px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[11.5px] text-sage hover:bg-sage-soft transition-colors"
-                                      >
-                                        Print / PDF
-                                      </button>
-                                    </>
+                                  {backendOnline && (
+                                    <button
+                                      type="button"
+                                      onClick={() => jumpToExplainConcept(run.input_text)}
+                                      className="px-2.5 py-1 rounded-full bg-sage-soft border border-sage/25 font-label text-[11.5px] text-sage hover:bg-sage-soft/80 transition-colors"
+                                    >
+                                      Explain like I&apos;m 5 →
+                                    </button>
                                   )}
                                   <span className="font-label text-[11px] text-ink-muted uppercase tracking-[0.06em]">
                                     {run.claims.length} points
@@ -1513,14 +1574,12 @@ export default function VerityStudyWorkspace() {
                           </div>
                         ))}
 
-                        {busyTab === activeTab && (
+                        {busyTab === "ask" && (
                           <div className="py-4 space-y-3 animate-fade-up">
                             <div className="flex items-center gap-2 text-body-sm text-sage">
                               <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
                               <span>
-                                {activeTab === "ask"
-                                  ? "Reading your sources and checking citations..."
-                                  : "Composing your verified study sheet..."}
+                                Reading your sources and checking citations...
                               </span>
                             </div>
                             <div className="h-4 w-11/12 rounded-full verity-shimmer" />
@@ -1529,7 +1588,7 @@ export default function VerityStudyWorkspace() {
                           </div>
                         )}
 
-                        {activeRuns.length > 0 && busyTab !== activeTab && (
+                        {activeRuns.length > 0 && busyTab !== "ask" && (
                           <p className="font-body text-[12px] text-ink-muted pt-3 border-t border-border">
                             Select any sentence to inspect the highlighted passage in your sources.
                           </p>
@@ -1541,27 +1600,19 @@ export default function VerityStudyWorkspace() {
                 )}
               </div>
 
-              {/* Bottom Editorial Prompt Bar */}
-              {(activeTab === "ask" || activeTab === "reviewer") && documents.length > 0 && (
+              {/* Bottom Editorial Prompt Bar (Ask Notes) */}
+              {activeTab === "ask" && documents.length > 0 && (
                 <div className="p-4 border-t border-border bg-card shrink-0">
                   <form
-                    onSubmit={activeTab === "ask" ? handleAskSubmit : handleGenerateReviewer}
+                    onSubmit={handleAskSubmit}
                     className="flex items-center gap-2 bg-surface border border-border rounded-full pl-4 pr-1.5 py-1.5 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/15 transition-all"
                   >
                     <input
                       type="text"
-                      value={activeTab === "ask" ? questionText : reviewerTopic}
-                      onChange={(e) =>
-                        activeTab === "ask"
-                          ? setQuestionText(e.target.value)
-                          : setReviewerTopic(e.target.value)
-                      }
+                      value={questionText}
+                      onChange={(e) => setQuestionText(e.target.value)}
                       disabled={!backendOnline}
-                      placeholder={
-                        activeTab === "ask"
-                          ? "Ask a question about your sources..."
-                          : "Optional focus topic (or leave blank for full sheet)..."
-                      }
+                      placeholder="Ask a question about your sources..."
                       className="flex-1 bg-transparent border-0 p-0 font-body text-body-md text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none disabled:opacity-50"
                     />
                     <button
@@ -1569,7 +1620,7 @@ export default function VerityStudyWorkspace() {
                       disabled={
                         !backendOnline ||
                         busyTab !== null ||
-                        (activeTab === "ask" && !questionText.trim())
+                        !questionText.trim()
                       }
                       aria-label="Submit"
                       className="w-8 h-8 rounded-full bg-cta text-on-cta hover:bg-cta-hover flex items-center justify-center shrink-0 active:scale-[0.94] disabled:opacity-40 transition-all duration-state-change"
